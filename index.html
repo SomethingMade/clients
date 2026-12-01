@@ -23,7 +23,7 @@ button:disabled{opacity:.45;cursor:wait}
 </style>
 </head>
 <body>
-<div class="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
+<div class="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
 <div id="msg"></div>
 <div class="bar">
   <button id="replay">↻ Replay</button>
@@ -31,14 +31,14 @@ button:disabled{opacity:.45;cursor:wait}
   <button id="cp">Copy caption</button>
 </div>
 <script>
-const W=1920,H=1080,cv=document.getElementById("cv"),c=cv.getContext("2d");
+const W=1920,H=1080,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
 const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const oc=t=>1-Math.pow(1-clamp(t),3),oe=t=>{t=clamp(t);return t>=1?1:1-Math.pow(2,-10*t)};
 const io=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
 const seg=(t,a,b)=>clamp((t-a)/(b-a));
 const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
-const blur=px=>{try{c.filter=px>.3?`blur(${px}px)`:"none"}catch(e){}};
+const blur=()=>{};
 
 // blur-in word line, centred. words=[[text,color]]
 function words(ws,cx,cy,size,t,t0,wt=500,gap=.22){
@@ -60,15 +60,15 @@ function logo(cx,cy,h,a=1,glow=0){const s=h/28;c.save();c.globalAlpha*=a;c.trans
 const V="16,185,129",P="45,212,191",B="14,116,144",A="132,204,22";
 function bg(t,g){c.fillStyle="#000";c.fillRect(0,0,W,H);
   g.forEach(([x,y,col,r,a],i)=>{const px=W*x+Math.sin(t*.6+i*2)*120,py=H*y+Math.cos(t*.5+i)*80,gr=c.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(1,`rgba(${col},0)`);c.fillStyle=gr;c.fillRect(0,0,W,H)});
-  for(let i=0;i<55;i++){const x=rnd(i)*W,y=(rnd(i+9)*H-t*(6+rnd(i+5)*14)+H*4)%H;c.fillStyle=`rgba(255,255,255,${.1+.3*(.5+.5*Math.sin(t*1.6+i))})`;c.beginPath();c.arc(x,y,1+rnd(i+3)*1.6,0,7);c.fill()}}
+  for(let i=0;i<28;i++){const x=rnd(i)*W,y=(rnd(i+9)*H-t*(6+rnd(i+5)*14)+H*4)%H;c.fillStyle=`rgba(255,255,255,${.1+.3*(.5+.5*Math.sin(t*1.6+i))})`;c.beginPath();c.arc(x,y,1+rnd(i+3)*1.6,0,7);c.fill()}}
 const G1=[[.5,1.2,B,950,.95],[.05,1,V,650,.5]],G2=[[.9,.5,V,750,.3]],G3=[[0,.5,V,850,.6],[1,.5,P,850,.5]],
 G4=[[.1,.15,B,850,.75],[.9,.1,A,850,.4],[.55,1.05,V,950,.7]],G5=[[1,.55,P,700,.4],[0,1,V,650,.45]],G6=[[.2,.3,V,800,.45],[.85,.9,B,800,.6]],G7=[[.5,.95,V,1000,.6],[0,.5,B,750,.5]],G8=[[.5,1.25,V,950,.7]];
-function sphere(cx,cy,R,t,amp=.25){const N=24,M=56,pts=[];
+function sphere(cx,cy,R,t,amp=.25){const N=14,M=34,pts=[];
   for(let i=1;i<N;i++){const la=-Math.PI/2+i/N*Math.PI;for(let j=0;j<M;j++){const lo=j/M*Math.PI*2+t*.7,r=R*(1+amp*Math.sin(la*5+t*4)*Math.cos(lo*2-t));pts.push([Math.cos(la)*Math.sin(lo)*r,Math.sin(la)*r,Math.cos(la)*Math.cos(lo)*r,i/N])}}
   pts.sort((a,b)=>a[2]-b[2]);c.save();
-  for(const[x,y,z,v]of pts){const k=(z/R+1)/2;c.globalAlpha=clamp(.2+.8*k);c.fillStyle=`hsl(${lerp(145,195,v)},85%,${58+18*k}%)`;c.beginPath();c.arc(cx+x,cy+y,1.8+3.4*k,0,7);c.fill()}c.restore()}
-function bars(cx,cy,w,t,e){const n=45;c.save();for(let i=0;i<n;i++){const u=i/(n-1),env=Math.pow(Math.sin(u*Math.PI),1.4),v=(.5+.5*Math.sin(i*.7+t*6))*(.5+.5*Math.sin(i*.23-t*3.1))*env*e,h=16+v*320,x=cx-w/2+u*w,col=`hsl(${lerp(150,195,u)},85%,58%)`;
-  c.shadowColor=col;c.shadowBlur=28;c.fillStyle=col;rr(x-9,cy-h/2,18,h,9);c.fill()}c.restore()}
+  for(const[x,y,z,v]of pts){const k=(z/R+1)/2;c.globalAlpha=clamp(.2+.8*k);c.fillStyle=`hsl(${lerp(145,195,v)},85%,${58+18*k}%)`;c.beginPath();c.arc(cx+x,cy+y,2.6+4.6*k,0,7);c.fill()}c.restore()}
+function bars(cx,cy,w,t,e){const n=30;c.save();for(let i=0;i<n;i++){const u=i/(n-1),env=Math.pow(Math.sin(u*Math.PI),1.4),v=(.5+.5*Math.sin(i*.7+t*6))*(.5+.5*Math.sin(i*.23-t*3.1))*env*e,h=16+v*320,x=cx-w/2+u*w,col=`hsl(${lerp(150,195,u)},85%,58%)`;
+  c.fillStyle=col;rr(x-13,cy-h/2,26,h,13);c.fill()}c.restore()}
 function cursor(x,y,a=1,s=1){c.save();c.globalAlpha=a;c.translate(x,y);c.scale(1.5*s,1.5*s);c.beginPath();c.moveTo(0,0);c.lineTo(0,34);c.lineTo(9,26);c.lineTo(16,42);c.lineTo(23,39);c.lineTo(16,24);c.lineTo(28,24);c.closePath();c.shadowColor="rgba(52,211,153,.8)";c.shadowBlur=24;c.fillStyle="#10b981";c.fill();c.shadowBlur=0;c.lineWidth=4;c.strokeStyle="#fff";c.lineJoin="round";c.stroke();c.restore()}
 function kw(s,x,y,sz,t,t0,r){F(500,sz);let cx=x;s.split(" ").forEach((w,i)=>{c.fillStyle=`rgba(255,255,255,${.3+.7*clamp((t-t0-i*r)/.25)})`;c.textAlign="left";c.textBaseline="middle";c.fillText(w,cx,y);cx+=c.measureText(w+" ").width})}
 const glassC=(x,y,w,h,r,a=.07)=>{rr(x,y,w,h,r);c.fillStyle=`rgba(255,255,255,${a})`;c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.16)";c.stroke()};
@@ -132,8 +132,8 @@ function s8(t){bg(t,G8);const p=oe(seg(t,.2,1));logo(W/2,270,180*(.6+.4*p),p,50)
 
 const SC=[[s1,3],[s2,3.2],[s3,3.6],[s4,3.8],[s5,3.8],[s6,4.2],[s7,4.4],[s8,3.4]];
 let T=0;const ST=SC.map(([f,d])=>{const s=T;T+=d;return[s,T,f]});
-function frame(t){c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;blur(0);c.fillStyle="#000";c.fillRect(0,0,W,H);
-  for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;blur(0);const e=clamp(Math.min(l/.3,(b-t)/.3));if(e<1){c.fillStyle=`rgba(0,0,0,${1-e})`;c.fillRect(0,0,W,H)}break}
+function frame(t){c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#000";c.fillRect(0,0,W,H);
+  for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;const e=clamp(Math.min(l/.3,(b-t)/.3));if(e<1){c.fillStyle=`rgba(0,0,0,${1-e})`;c.fillRect(0,0,W,H)}break}
   c.letterSpacing="0px"}
 
 // ---------- controls ----------
@@ -141,13 +141,13 @@ const $=id=>document.getElementById(id),say=s=>$("msg").textContent=s||"";
 let t0=performance.now(),busy=false;
 const save=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()};
 async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.0/+esm");const FPS=30,dur=T+.25;let err=null;
-  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:W,height:H,frameRate:FPS},fastStart:"in-memory"});
-  const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.640028",width:W,height:H,bitrate:8e6,framerate:FPS});
+  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:cv.width,height:cv.height,frameRate:FPS},fastStart:"in-memory"});
+  const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.64001f",width:cv.width,height:cv.height,bitrate:5e6,framerate:FPS});
   const N=Math.ceil(dur*FPS);
   for(let i=0;i<N;i++){frame(Math.min(i/FPS,T-.001));const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(f,{keyFrame:i%FPS===0});f.close();while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));if(i%12===0){say(`Rendering… ${Math.round(i/N*100)}%`);await new Promise(r=>setTimeout(r))}}
   await ve.flush();ve.close();mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-code-ad.mp4")}
 async function exportRT(){const stream=cv.captureStream(30),mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:10e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
   busy=false;t0=performance.now()+80;rec.start();await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
   const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-code-ad."+(type.includes("mp4")?"mp4":"webm"))}
 $("replay").onclick=()=>{t0=performance.now()};
@@ -155,8 +155,8 @@ $("cp").onclick=async e=>{try{await navigator.clipboard.writeText("Haba Code —
 $("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";
   try{if(window.VideoEncoder){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say("Video saved.")}
   catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now()}};
-function loop(){const el=Math.max(0,(performance.now()-t0)/1000);if(!busy)frame(Math.min(el%(T+.8),T-.001));requestAnimationFrame(loop)}
-Promise.race([Promise.all([document.fonts.load('500 44px "Inter"'),document.fonts.load('700 84px "Inter"'),document.fonts.load('500 34px "JetBrains Mono"')]),new Promise(r=>setTimeout(r,2000))]).finally(()=>{t0=performance.now();loop()});
+let last=0;function loop(n){requestAnimationFrame(loop);if(document.hidden||busy||n-last<33)return;last=n;const el=Math.max(0,(performance.now()-t0)/1000);frame(Math.min(el%(T+.8),T-.001))}
+Promise.race([Promise.all([document.fonts.load('500 44px "Inter"'),document.fonts.load('700 84px "Inter"'),document.fonts.load('500 34px "JetBrains Mono"')]),new Promise(r=>setTimeout(r,2000))]).finally(()=>{t0=performance.now();requestAnimationFrame(loop)});
 </script>
 </body>
 </html>
