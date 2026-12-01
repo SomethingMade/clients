@@ -33,6 +33,24 @@ button:disabled{opacity:.45;cursor:wait}
 <script>
 const W=1920,H=1080,cv=document.getElementById("cv"),c=cv.getContext("2d");
 const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const oc=t=>1-Math.pow(1-clamp(t),3),oe=t=>{t=clamp(t);return t>=1?1:1-Math.pow(2,-10*t)};
+const io=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+const blur=px=>{try{c.filter=px>.3?`blur(${px}px)`:"none"}catch(e){}};
+
+// blur-in word line, centred. words=[[text,color]]
+function words(ws,cx,cy,size,t,t0,wt=500,gap=.22){
+  F(wt,size);const sp=size*.3,m=ws.map(([s])=>c.measureText(s).width),tot=m.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  let x=cx-tot/2;
+  ws.forEach(([s,col],i)=>{const p=oe(seg(t,t0+i*gap,t0+i*gap+.7));
+    if(p>0){c.save();c.globalAlpha=p;blur((1-p)*16);c.fillStyle=col;F(wt,size);c.textAlign="left";c.textBaseline="middle";c.fillText(s,x,cy+(1-p)*size*.4);c.restore()}
+    x+=m[i]+sp});
+}
+function F(w,s,fam=SANS){c.font=`${w} ${s}px ${fam}`;c.letterSpacing=(-s*.02)+"px"}
+function txt(s,x,y,size,col,w=600,al="center",fam=SANS){F(w,size,fam);c.textAlign=al;c.textBaseline="middle";c.fillStyle=col;c.fillText(s,x,y)}
+
 const PU="#10B981",PL="#6EE7B7",PK="#22D3EE",GR="#34d399";
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 // Haba Code mark: dark tile, white </>, green slash
