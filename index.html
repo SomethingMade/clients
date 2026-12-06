@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Haba · Ad (15s)</title>
+<title>Haba AI · Ad (15s)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-:root{--bg:#000;--fg:#f4f4f5;--ok:#6ee7b7}
+:root{--bg:#f3f4f8;--fg:#0b0f14;--ok:#047857}
 html,body{height:100%;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
-.stage{width:min(100%,calc((100vh - 140px)*1.7778));aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #ffffff10,0 40px 100px #000c;background:#000}
+.stage{width:min(100%,calc((100vh - 140px)*1.7778));aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#fff}
 canvas{width:100%;height:100%;display:block}
 .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-button{font:600 13px "Inter",system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:1px solid #ffffff18;background:#ffffff08;color:#e5e5e5;cursor:pointer;transition:.2s}
-button:hover{background:#ffffff14}
-button.p{background:#fff;color:#000;border-color:#fff}
+button{font:600 13px "Inter",system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:1px solid #0b0f1420;background:#0b0f1408;color:#27272a;cursor:pointer;transition:.2s}
+button:hover{background:#0b0f1414}
+button.p{background:#0b0f14;color:#fff;border-color:#0b0f14}
 button:disabled{opacity:.45;cursor:wait}
 #msg{min-height:18px;font-size:12px;color:var(--ok);text-align:center}
 </style>
@@ -31,127 +31,139 @@ button:disabled{opacity:.45;cursor:wait}
   <button id="cp">Copy caption</button>
 </div>
 <script>
-const W=1920,H=1080,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
+const INK="#0b0f14",W=1920,H=1080,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
 const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const oe=t=>{t=clamp(t);return t>=1?1:1-Math.pow(2,-10*t)};
 const io=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
 const seg=(t,a,b)=>clamp((t-a)/(b-a));
 const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
-const ACC="#ffb020",HL="rgba(112,140,230,.38)";
 function F(w,s,fam=SANS){c.font=`${w} ${s}px ${fam}`;c.letterSpacing=(-s*.02)+"px"}
 function txt(s,x,y,size,col,w=500,al="center",fam=SANS){F(w,size,fam);c.textAlign=al;c.textBaseline="middle";c.fillStyle=col;c.fillText(s,x,y)}
+let NT=0; // absolute time, drives the orb's spin
 
 // ---------- background: black + dot grid + soft vignette ----------
 const GRID=document.createElement("canvas");GRID.width=W;GRID.height=H;
-(()=>{const g=GRID.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,W,H);
-  const rg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,950);rg.addColorStop(0,"rgba(120,140,200,.10)");rg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=rg;g.fillRect(0,0,W,H);
-  for(let y=24;y<H;y+=48)for(let x=24;x<W;x+=48){const d=Math.hypot(x-W/2,y-H/2)/1000;g.fillStyle=`rgba(255,255,255,${.13*clamp(1.1-d)})`;g.fillRect(x-1,y-1,2,2)}})();
+(()=>{const g=GRID.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,950);rg.addColorStop(0,"rgba(124,92,255,.07)");rg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=rg;g.fillRect(0,0,W,H);
+  for(let y=24;y<H;y+=48)for(let x=24;x<W;x+=48){const d=Math.hypot(x-W/2,y-H/2)/1000;g.fillStyle=`rgba(11,15,20,${.10*clamp(1.1-d)})`;g.fillRect(x-1,y-1,2,2)}})();
 const bg=()=>c.drawImage(GRID,0,0);
+function amb(x,y,r,a){if(a<=0)return;c.save();const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(110,90,255,${a*.55})`);g.addColorStop(.5,`rgba(66,133,244,${a*.2})`);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
 
-// ---------- Haba mark: glowing line H with green crossbar ----------
-const PL=new Path2D("M9 8v12"),PR=new Path2D("M19 8v12"),PS=new Path2D("M9 14h10");
-function mark(cx,cy,s,p=[1,1,1],gl=1,a=1){c.save();c.globalAlpha*=a;c.translate(cx,cy);c.scale(s,s);c.translate(-14,-14);
-  c.lineCap="round";c.lineJoin="round";c.setLineDash([12,12]);c.lineWidth=1.25;
-  [[PL,"#fff","255,255,255"],[PR,"#fff","255,255,255"],[PS,ACC,"52,211,153"]].forEach(([P,col,rgb],i)=>{const q=p[i];if(q<=.001)return;c.lineDashOffset=12*(1-q);c.strokeStyle=col;
-    if(gl>0){c.shadowColor=`rgba(${rgb},.95)`;c.shadowBlur=70*gl;c.stroke(P);c.shadowBlur=24*gl;c.stroke(P)}
-    c.shadowBlur=0;c.stroke(P)});
-  c.restore()}
+// ---------- Haba AI orb: canvas port of the round nebula logo used in Haba Code ----------
+const OS=512,mk=()=>{const o=document.createElement("canvas");o.width=o.height=OS;return o};
+const ORING=mk(),OCLOUD=mk(),OHALO=mk(),ORC=mk(),OHC=mk();
+(function buildOrb(){
+  const R=OS/2,FC=R*1.4142; // CSS radial-gradient(circle) runs to the farthest corner
+  const conic=(g,from,stops)=>{let f;if(g.createConicGradient){f=g.createConicGradient(from-Math.PI/2,R,R)}else{f=g.createRadialGradient(R,R,0,R,R,R)}stops.forEach(([p,col])=>f.addColorStop(p,col));return f};
+  const mask=(g,stops)=>{g.globalCompositeOperation="destination-in";const m=g.createRadialGradient(R,R,0,R,R,FC);stops.forEach(([p,a])=>m.addColorStop(p,a?"#000":"rgba(0,0,0,0)"));g.fillStyle=m;g.fillRect(0,0,OS,OS);g.globalCompositeOperation="source-over"};
+  const clip=g=>{g.beginPath();g.arc(R,R,R,0,7);g.clip()};
+  let g=ORING.getContext("2d");g.save();clip(g);g.fillStyle=conic(g,0,[[0,"#4285f4"],[1/7,"#36d1dc"],[2/7,"#7c5cff"],[3/7,"#c04bd6"],[4/7,"#ff6b9a"],[5/7,"#ff9a62"],[6/7,"#9b72cb"],[1,"#4285f4"]]);g.fillRect(0,0,OS,OS);g.restore();
+  mask(g,[[0,0],[.46,0],[.58,1],[.78,1],[.96,0],[1,0]]);
+  g=OCLOUD.getContext("2d");g.save();clip(g);g.fillStyle=conic(g,Math.PI/2,[[0,"rgba(255,255,255,0)"],[.08,"rgba(255,255,255,0)"],[.16,"rgba(11,15,20,.75)"],[.30,"rgba(255,255,255,0)"],[.52,"rgba(255,255,255,0)"],[.64,"rgba(255,200,240,.65)"],[.78,"rgba(255,255,255,0)"],[1,"rgba(255,255,255,0)"]]);g.fillRect(0,0,OS,OS);g.restore();
+  mask(g,[[0,0],[.50,0],[.62,1],[.74,1],[.90,0],[1,0]]);
+  const t=mk(),tg=t.getContext("2d");tg.save();clip(tg);tg.fillStyle=conic(tg,Math.PI,[[0,"#4285f4"],[.25,"#c04bd6"],[.5,"#ff6b9a"],[.75,"#36d1dc"],[1,"#4285f4"]]);tg.fillRect(0,0,OS,OS);tg.restore();
+  mask(tg,[[0,0],[.52,0],[.66,1],[1,0]]);
+  g=OHALO.getContext("2d");g.filter="blur(5px)";g.drawImage(t,0,0);g.filter="none";
+})();
+function orbFrame(t){
+  let g=ORC.getContext("2d");g.clearRect(0,0,OS,OS);g.globalCompositeOperation="source-over";
+  g.save();g.translate(OS/2,OS/2);g.rotate(t/6*Math.PI*2);g.drawImage(ORING,-OS/2,-OS/2);g.restore();
+  g.save();g.globalCompositeOperation="soft-light";g.translate(OS/2,OS/2);g.rotate(-t/9*Math.PI*2);g.drawImage(OCLOUD,-OS/2,-OS/2);g.restore();
+  g=OHC.getContext("2d");g.clearRect(0,0,OS,OS);g.save();g.translate(OS/2,OS/2);g.rotate(t/12*Math.PI*2);g.drawImage(OHALO,-OS/2,-OS/2);g.restore()}
+// D = badge diameter, e = energy (glow strength)
+function orb(cx,cy,D,o={}){const a=o.a==null?1:o.a,e=o.e==null?1:o.e;if(a<=0||D<=1)return;
+  const N=D*.8,pu=(1-Math.cos(NT/3.2*Math.PI*2))/2;
+  c.save();c.globalAlpha*=a;
+  const g=c.createRadialGradient(cx,cy-D*.1,0,cx,cy-D*.1,D*.62);g.addColorStop(0,"#1b1d3d");g.addColorStop(1,"#0b0c1c");
+  c.shadowColor=`rgba(124,92,255,${Math.min(1,.55*e)})`;c.shadowBlur=D*.5*e;c.fillStyle=g;c.beginPath();c.arc(cx,cy,D/2,0,7);c.fill();c.shadowBlur=0;
+  c.lineWidth=Math.max(1,D*.012);c.strokeStyle="rgba(11,15,20,.08)";c.stroke();
+  const hs=N*1.36*(.94+.12*pu);c.save();c.globalAlpha*=Math.min(1,(.3+.45*pu)*e);c.drawImage(OHC,cx-hs/2,cy-hs/2,hs,hs);c.restore();
+  c.drawImage(ORC,cx-N/2,cy-N/2,N,N);c.restore()}
 
-// ---------- reference-style arrow cursor ----------
+// ---------- cursor + click ripple ----------
 function cur(x,y,a=1,s=1){c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(1.3*s,1.3*s);c.beginPath();c.moveTo(0,0);c.lineTo(0,34);c.lineTo(9,26);c.lineTo(16,42);c.lineTo(23,39);c.lineTo(16,24);c.lineTo(28,24);c.closePath();
-  c.fillStyle="#000";c.fill();c.shadowColor="rgba(255,255,255,.85)";c.shadowBlur=22;c.lineWidth=2.6;c.strokeStyle="#fff";c.lineJoin="round";c.stroke();c.restore()}
+  c.fillStyle="#fff";c.fill();c.shadowColor="rgba(11,15,20,.35)";c.shadowBlur=18;c.lineWidth=2.6;c.strokeStyle=INK;c.lineJoin="round";c.stroke();c.restore()}
 function ripple(x,y,k,col="255,255,255"){if(k>0&&k<1){c.save();c.strokeStyle=`rgba(${col},${1-k})`;c.lineWidth=4;c.beginPath();c.arc(x,y,20+k*90,0,7);c.stroke();c.restore()}}
-// bottom-left scene label, like the reference's "Point." / "Write."
-function lbl(s,t,t0=.2){const p=oe(seg(t,t0,t0+.5));c.save();c.globalAlpha=p;txt(s,150,H-130+(1-p)*16,46,"rgba(255,255,255,.85)",500,"left");c.restore()}
 
-// ---------- helpers ----------
-const heart=(x,y,s,col)=>{c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,8);c.bezierCurveTo(-22,-6,-12,-22,0,-9);c.bezierCurveTo(12,-22,22,-6,0,8);c.fillStyle=col;c.fill();c.restore()};
-const phone=(px,py,pw,ph)=>{rr(px,py,pw,ph,64);c.fillStyle="#05070a";c.fill();c.lineWidth=4;c.strokeStyle="#fff";c.shadowColor="rgba(255,255,255,.7)";c.shadowBlur=36;c.stroke();c.shadowBlur=0;rr(px+18,py+18,pw-36,ph-36,48);c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.12)";c.stroke();rr(px+pw/2-50,py+34,100,26,13);c.fillStyle="#000";c.fill();c.strokeStyle="rgba(255,255,255,.2)";c.stroke()};
-const panel=(x,y,w,h,a)=>{c.save();c.globalAlpha=a;rr(x,y,w,h,34);c.fillStyle="rgba(255,255,255,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.14)";c.stroke();c.restore()};
-const bar=(x,y,w,h,col)=>{rr(x,y,w,h,h/2);c.fillStyle=col;c.fill()};
+// ---------- 1. the orb blooms in (1.8s) ----------
+function s1(t){bg();const z=1+.06*seg(t,0,1.8);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  const p=oe(seg(t,0,.8));amb(W/2,H/2-60,720,.26*p);
+  for(let i=0;i<3;i++){const k=seg(t,.35+i*.22,1.25+i*.22);if(k>0&&k<1){c.save();c.strokeStyle=`rgba(150,130,255,${.5*(1-k)})`;c.lineWidth=3;c.beginPath();c.arc(W/2,H/2-60,200+k*520,0,7);c.stroke();c.restore()}}
+  orb(W/2,H/2-60,440*(.25+.75*p),{a:clamp(p*2),e:.6+.8*p});
+  const a=oe(seg(t,1,1.5));c.save();c.globalAlpha=a;txt("Meet Haba AI.",W/2,H/2+250+(1-a)*20,92,INK,600);c.restore();c.restore()}
 
-// ---------- Haba logo: white "h" + orange dot (traced from the real icon, 512 box) ----------
-const eb=u=>{u=clamp(u);const n=7.5625,d=2.75;if(u<1/d)return n*u*u;if(u<2/d){u-=1.5/d;return n*u*u+.75}if(u<2.5/d){u-=2.25/d;return n*u*u+.9375}u-=2.625/d;return n*u*u+.984375};
-const OR="#ffb020",LS=new Path2D("M189 460V165"),LA=new Path2D("M189 330V280C189 235 225 211 265 211C315 211 341 240 341 290V460");
-function logo(cx,cy,k,p=[1,1,1],gl=1,a=1){c.save();c.globalAlpha*=a;c.translate(cx,cy);c.scale(k,k);c.translate(-256,-256);
-  c.lineWidth=53;c.lineCap="butt";c.lineJoin="round";c.strokeStyle="#fff";c.fillStyle="#fff";
-  const dr=(P,L,q)=>{if(q<=.001)return;c.setLineDash([L,L]);c.lineDashOffset=L*(1-q);if(gl>0){c.shadowColor="rgba(255,255,255,.9)";c.shadowBlur=60*gl;c.stroke(P);c.shadowBlur=20*gl;c.stroke(P)}c.shadowBlur=0;c.stroke(P)};
-  dr(LS,300,p[0]);dr(LA,480,p[1]);c.setLineDash([]);
-  const cap=clamp((p[0]-.85)/.15);if(cap>0){c.globalAlpha*=cap;if(gl>0){c.shadowColor="rgba(255,255,255,.9)";c.shadowBlur=40*gl}c.beginPath();c.arc(189,165,26.5,0,7);c.fill();c.shadowBlur=0;c.globalAlpha/=cap}
-  if(p[2]>0){c.globalAlpha*=clamp(p[2]*6);c.fillStyle=OR;c.shadowColor="rgba(255,176,32,.95)";c.shadowBlur=50*Math.max(gl,.3);c.beginPath();c.arc(354,145-220*(1-eb(p[2])),26.5,0,7);c.fill()}
+// ---------- 2. ask anything: prompt bar types, send, orb takes over (3.0s) ----------
+function sA(t){bg();const z=1+.05*seg(t,0,3);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  const S="Plan a 3-day trip to Cape Town",bx=340,by=470,bw=1240,bh=140,sx=bx+bw-84,sy=by+bh/2;
+  const out=io(seg(t,2.45,3)),ap=oe(seg(t,0,.45));amb(W/2,by+bh/2,800,.18*(1-out));
+  c.save();c.globalAlpha=ap*(1-out);c.translate(0,(1-ap)*40-out*120);
+  rr(bx,by,bw,bh,70);c.fillStyle="rgba(11,15,20,.07)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.22)";c.stroke();
+  orb(bx+84,by+bh/2,92,{e:.9});
+  const n=Math.floor(clamp(seg(t,.5,1.9))*S.length),shown=S.slice(0,n);
+  if(!shown)txt("Ask anything…",bx+160,by+bh/2+2,48,"rgba(11,15,20,.4)",400,"left");
+  else{F(500,48);const tw=c.measureText(shown).width;txt(shown,bx+160,by+bh/2+2,48,INK,500,"left");
+    if(n<S.length&&Math.floor(t*3)%2===0){c.fillStyle=INK;c.fillRect(bx+160+tw+3,by+bh/2-28,4,56)}}
+  const bs=1-.08*Math.sin(Math.PI*seg(t,2.3,2.5));c.save();c.translate(sx,sy);c.scale(bs,bs);c.beginPath();c.arc(0,0,46,0,7);c.fillStyle=INK;c.fill();
+  c.strokeStyle="#fff";c.lineWidth=6;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(0,16);c.lineTo(0,-16);c.moveTo(-14,-2);c.lineTo(0,-16);c.lineTo(14,-2);c.stroke();c.restore();c.restore();
+  const m=io(seg(t,1.5,2.3));cur(lerp(1750,sx,m),lerp(930,sy,m),oe(seg(t,1.4,1.6))*(1-seg(t,2.6,2.8)));ripple(sx,sy,seg(t,2.3,2.8),"150,130,255");
+  const th=oe(seg(t,2.55,3));orb(W/2,H/2,300*th,{a:th,e:1.4});c.restore()}
+
+// ---------- 3. kinetic words (2.0s) ----------
+function sD(t){bg();const Wd=["Ask.","Write.","Learn.","Plan."];
+  Wd.forEach((s,i)=>{const l=t-i*.34;if(l<0)return;const e=oe(seg(l,0,.22)),o=1-seg(l,.26,.34);if(o<=0)return;
+    c.save();c.globalAlpha=e*o;c.translate(W/2,H/2+(1-e)*70);c.rotate(-.08*(1-e));txt(s,0,0,230,INK,600);c.restore()});
+  const l=t-1.4;if(l>0){const e=oe(seg(l,0,.3));amb(W/2,H/2-120,600,.2*e);c.save();c.globalAlpha=e;c.translate(0,(1-e)*50);txt("Anything.",W/2,H/2+90,200,INK,600);c.restore();orb(W/2,H/2-180,190*(.6+.4*e),{a:e,e:1.1})}}
+
+// ---------- 4. real chat: two questions, two answers (3.8s) ----------
+function uMsg(s,y,a){if(a<=0)return;F(500,40);const w=c.measureText(s).width+80;c.save();c.globalAlpha=a;c.translate(0,(1-a)*24);rr(1440-w,y,w,92,46);c.fillStyle=INK;c.fill();txt(s,1440-w/2,y+47,40,"#fff",500);c.restore()}
+function dots(x,y,t,a){if(a<=0)return;c.save();c.globalAlpha=a;for(let i=0;i<3;i++){const u=.5+.5*Math.sin(t*9-i*.9);c.fillStyle=`rgba(11,15,20,${.3+.6*u})`;c.beginPath();c.arc(x+i*34,y-u*8,10,0,7);c.fill()}c.restore()}
+function aMsg(lines,y,p,a){if(a<=0)return;let left=Math.floor(p*lines.join("").length);c.save();c.globalAlpha=a;orb(500,y+22,64,{e:.9});
+  lines.forEach((s,i)=>{const k=Math.max(0,Math.min(s.length,left));left-=s.length;if(k>0)txt(s.slice(0,k),560,y+i*56,36,"rgba(11,15,20,.94)",400,"left")});c.restore()}
+function sC(t){bg();const z=1+.04*seg(t,0,3.8);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  const pp=oe(seg(t,0,.45));c.save();c.globalAlpha=pp;c.translate(0,(1-pp)*30);rr(420,70,1080,940,44);c.fillStyle="rgba(11,15,20,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.14)";c.stroke();
+  orb(500,140,64,{e:.8});txt("Haba AI",556,141,38,INK,600,"left");c.beginPath();c.moveTo(460,190);c.lineTo(1460,190);c.strokeStyle="rgba(11,15,20,.1)";c.lineWidth=2;c.stroke();c.restore();
+  uMsg("Plan 3 days in Cape Town",250,oe(seg(t,.3,.6))*pp);
+  dots(580,430,t,oe(seg(t,.7,.9))*(1-seg(t,1.2,1.3)));if(t>.7&&t<1.3)orb(500,432,64,{e:1.3});
+  aMsg(["Day 1: Table Mountain, then Bo-Kaap.","Day 2: Cape Point and the penguins.","Day 3: Stellenbosch for wine and views."],410,seg(t,1.3,2.15),oe(seg(t,1.25,1.4)));
+  uMsg("Make it cheaper",660,oe(seg(t,2.35,2.65)));
+  dots(580,830,t,oe(seg(t,2.75,2.95))*(1-seg(t,3.05,3.15)));if(t>2.75&&t<3.15)orb(500,832,64,{e:1.3});
+  aMsg(["Hike Lion’s Head instead of the cable car.","Free, and the view is just as good."],810,seg(t,3.15,3.75),oe(seg(t,3.1,3.25)));
   c.restore()}
-// ---------- 1. logo draws in: stem, arch, orange dot drops (2.0s) ----------
-function s1(t){bg();const z=1+.05*seg(t,0,2);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
-  logo(W/2,H/2,1.35,[oe(seg(t,0,.7)),oe(seg(t,.5,1.2)),seg(t,.8,1.5)],.4+.6*seg(t,1,2));
-  ripple(W/2+132,H/2-150,seg(t,1.3,1.9),"255,176,32");c.restore()}
 
-// ---------- 2. zoomed UI: header + compose bar + menu (3.2s) ----------
-function sA(t){bg();const z=1+.06*seg(t,0,3.2);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
-  const p0=oe(seg(t,0,.5)),ny=250;c.save();c.globalAlpha=p0;c.strokeStyle="#fff";c.lineWidth=5;c.lineJoin="round";
-  rr(530,ny-30,60,60,14);c.stroke();c.beginPath();c.moveTo(552,ny-14);c.lineTo(574,ny);c.lineTo(552,ny+14);c.closePath();c.stroke();
-  c.beginPath();c.arc(720,ny-10,14,0,7);c.stroke();c.beginPath();c.arc(720,ny+34,26,Math.PI,0);c.stroke();
-  rr(850,ny-8,60,38,6);c.stroke();c.beginPath();c.moveTo(846,ny-8);c.lineTo(856,ny-32);c.lineTo(904,ny-32);c.lineTo(914,ny-8);c.stroke();
-  c.beginPath();c.arc(1040,ny-4,24,Math.PI,0);c.lineTo(1064,ny+20);c.lineTo(1016,ny+20);c.closePath();c.stroke();
-  c.beginPath();c.arc(1200,ny,34,0,7);c.fillStyle="#fff";c.fill();txt("H",1200,ny+2,36,"#000",800);c.restore();
-  const bp=oe(seg(t,.2,.8));c.save();c.globalAlpha=bp;rr(500,400,830,110,55);c.fillStyle="rgba(255,255,255,.08)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.2)";c.stroke();
-  txt("What’s on your mind?",550,456,44,"rgba(255,255,255,.75)",500,"left");c.beginPath();c.arc(1410,455,46,0,7);c.strokeStyle="#fff";c.lineWidth=4;c.stroke();c.beginPath();c.moveTo(1390,455);c.lineTo(1430,455);c.moveTo(1410,435);c.lineTo(1410,475);c.stroke();c.restore();
-  const mp=oe(seg(t,1.5,1.9));if(mp>0){c.save();c.globalAlpha=mp;c.translate(0,(1-mp)*-16);rr(1250,520,330,300,28);c.fillStyle="#17171c";c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.2)";c.stroke();
-    ["Post","Story","Reel","Live"].forEach((s,i)=>{const y=575+i*66,on=i===0&&t>2.2;if(on){rr(1264,y-30,302,60,16);c.fillStyle="rgba(255,255,255,.12)";c.fill()}c.fillStyle=i===3?ACC:"#fff";c.beginPath();c.arc(1300,y,9,0,7);c.fill();txt(s,1336,y+2,36,"#fff",500,"left")});c.restore()}
-  const a=io(seg(t,.6,1.4)),b=io(seg(t,2,2.6)),cx=lerp(lerp(1700,1420,a),1330,b),cy=lerp(lerp(950,470,a),585,b);
-  cur(cx,cy,oe(seg(t,.5,.7)));ripple(1420,470,seg(t,1.4,1.9));ripple(1330,585,seg(t,2.6,3.1));c.restore()}
+// ---------- 5. it remembers what you build (2.2s) ----------
+function sM(t){bg();const z=1+.04*seg(t,0,2.2);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  const tp=oe(seg(t,0,.5));c.save();c.globalAlpha=tp;txt("It remembers what you build.",W/2,150+(1-tp)*20,66,INK,600);c.restore();
+  const wp=oe(seg(t,.1,.6));c.save();c.globalAlpha=wp;c.translate(0,(1-wp)*30);rr(200,290,700,560,30);c.fillStyle="rgba(11,15,20,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.16)";c.stroke();
+  [0,1,2].forEach(i=>{c.beginPath();c.arc(250+i*28,335,8,0,7);c.fillStyle=["#ff6b6b","#ffb020","#6ee7b7"][i];c.globalAlpha=wp*.8;c.fill()});c.globalAlpha=wp;
+  rr(380,312,190,46,23);c.fillStyle="rgba(11,15,20,.08)";c.fill();txt("index.html",475,336,24,"rgba(11,15,20,.8)",500,"center",MONO);
+  const WD=[300,420,360,500,240,460,380,320,200],IN=[0,40,40,80,80,40,80,40,0],CL=["#7c5cff","#36d1dc","rgba(11,15,20,.55)"];
+  WD.forEach((w,i)=>{const a=oe(seg(t,.3+i*.07,.55+i*.07));c.globalAlpha=wp;rr(240+IN[i],410+i*44,w*a,16,8);c.fillStyle=CL[i%3];c.fill()});c.restore();
+  const k=io(seg(t,.9,1.4));if(k>0){c.save();c.lineWidth=5;c.lineCap="round";c.strokeStyle="rgba(150,130,255,.9)";c.setLineDash([2,16]);c.beginPath();c.moveTo(900,570);c.lineTo(lerp(900,1230,k),570);c.stroke();c.setLineDash([]);
+    c.fillStyle=INK;c.shadowColor="#a79bff";c.shadowBlur=26;c.beginPath();c.arc(lerp(900,1230,k),570,12,0,7);c.fill();c.restore()}
+  const oa=oe(seg(t,.9,1.3));amb(1380,570,520,.2*oa);orb(1380,570,280*(.7+.3*oa),{a:oa,e:1.2});
+  const bp=oe(seg(t,1.4,1.8));if(bp>0){c.save();c.globalAlpha=bp;c.translate(0,(1-bp)*24);rr(980,760,800,150,40);c.fillStyle="rgba(11,15,20,.06)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.18)";c.stroke();
+    txt("Last time you built the login page.",1020,806,34,"rgba(11,15,20,.95)",400,"left");txt("Want to add Google sign-in?",1020,864,34,"rgba(11,15,20,.65)",400,"left");c.restore()}
+  c.restore()}
 
-// ---------- 3. Share now -> posted (2.2s) ----------
-function sB(t){bg();const p=oe(seg(t,0,.5)),S="Big things coming to Haba.";
-  c.save();c.globalAlpha=p;rr(520,280,880,240,40);c.fillStyle="rgba(255,255,255,.06)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.2)";c.stroke();
-  const n=Math.floor(oe(seg(t,.2,1))*S.length);txt(S.slice(0,n),570,400,50,"#fff",500,"left");c.restore();
-  const done=seg(t,1.7,2.1),bp=oe(seg(t,.9,1.3))*(1-done);
-  if(bp>0){c.save();c.globalAlpha=bp;c.translate(W/2,700);const bs=1-.05*Math.sin(Math.PI*seg(t,1.55,1.8));c.scale(bs,bs);rr(-190,-60,380,120,60);c.fillStyle="#fff";c.fill();txt("Share now",0,3,42,"#0b0f14",600);c.restore()}
-  const m=io(seg(t,.9,1.5));cur(lerp(1700,W/2+60,m),lerp(960,730,m),oe(seg(t,.8,1)));ripple(W/2,700,seg(t,1.55,2.05));
-  const k=oe(seg(t,1.75,2.2));if(k>0){c.save();c.globalAlpha=k;c.translate(W/2,700);c.scale(.6+.4*k,.6+.4*k);c.beginPath();c.arc(0,0,64,0,7);c.fillStyle=ACC;c.shadowColor=ACC;c.shadowBlur=40;c.fill();c.shadowBlur=0;
-    c.strokeStyle="#1a1000";c.lineWidth=11;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(-26,2);c.lineTo(-8,20);c.lineTo(28,-18);c.stroke();c.restore()}}
-
-// ---------- 4. loading dots -> Haba Ride card (2.8s) ----------
-function sC(t){bg();const d=1-seg(t,.9,1.2);
-  if(d>0){c.save();c.globalAlpha=d*oe(seg(t,0,.3));rr(W/2-190,H/2-55,380,110,55);c.fillStyle="#101114";c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.1)";c.stroke();
-    for(let i=0;i<4;i++){const on=Math.floor(t*6)%5>i;c.fillStyle=on?"#ffb020":"rgba(255,176,32,.25)";if(on){c.shadowColor="#ffb020";c.shadowBlur=18}c.beginPath();c.arc(W/2-84+i*56,H/2,14,0,7);c.fill();c.shadowBlur=0}c.restore()}
-  const k=oe(seg(t,.95,1.6));if(k>0){const x=W/2-270,y=150,w=540,h=740;c.save();c.globalAlpha=k;c.translate(W/2,y+h/2);c.scale(.3+.7*k,.3+.7*k);c.translate(-W/2,-(y+h/2));
-    rr(x,y,w,h,40);const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"#0b0c10");g.addColorStop(.5,"#0b0c10");g.addColorStop(1,"#ffb020");c.fillStyle=g;c.fill();c.lineWidth=2;c.strokeStyle="rgba(255,255,255,.18)";c.stroke();c.save();rr(x,y,w,h,40);c.clip();
-    txt("Haba Ride",W/2,y+80,34,"rgba(255,255,255,.6)",500);txt("Rides, on demand.",W/2,y+150,48,"#fff",600);
-    const A=[W/2-170,y+560],B=[W/2+170,y+300],bz=u=>{const m=1-u,f=(a,b2,c2,e)=>m*m*m*a+3*m*m*u*b2+3*m*u*u*c2+u*u*u*e;return[f(A[0],A[0],B[0],B[0]),f(A[1],B[1]+60,A[1]-60,B[1])]};
-    const r=io(seg(t,1.5,2.5));c.lineCap="round";c.lineWidth=7;c.strokeStyle="rgba(255,255,255,.9)";c.beginPath();for(let i=0;i<=50;i++){const[px,py]=bz(i/50);i?c.lineTo(px,py):c.moveTo(px,py)}c.setLineDash([2,16]);c.stroke();c.setLineDash([]);
-    c.fillStyle="#fff";c.beginPath();c.arc(A[0],A[1],13,0,7);c.fill();c.beginPath();c.arc(B[0],B[1],20,0,7);c.lineWidth=5;c.stroke();
-    const[cx2,cy2]=bz(r);c.fillStyle="#fff";c.shadowColor="#fff";c.shadowBlur=26;c.beginPath();c.arc(cx2,cy2,15,0,7);c.fill();c.shadowBlur=0;
-    rr(W/2-170,y+h-130,340,80,40);c.fillStyle="#fff";c.fill();txt("Arriving · 3 min",W/2,y+h-88,30,"#05070a",700);c.restore();c.restore()}}
-
-// ---------- 5. kinetic words (2.6s) ----------
-function sD(t){bg();const Wd=["Chat.","Ride.","Shop.","Work.","Live."];
-  Wd.forEach((s,i)=>{const l=t-i*.45;if(l<0)return;const last=i===4,e=oe(seg(l,0,.25)),o=last?1:1-seg(l,.35,.45);if(o<=0)return;
-    c.save();c.globalAlpha=e*o;c.translate(W/2,H/2+(1-e)*70);c.rotate(-.1*(1-e));txt(s,0,0,230,"#fff",600);
-    if(last){F(600,230);const w=c.measureText(s).width;c.fillStyle=ACC;c.shadowColor=ACC;c.shadowBlur=26;c.beginPath();c.arc(w/2+70,-70,22,0,7);c.fill()}c.restore()});
-  const q=oe(seg(t,2.1,2.6));c.save();c.globalAlpha=q;txt("All in Haba.",W/2,H/2+210,44,"rgba(255,255,255,.55)",400);c.restore()}
-
-// ---------- 7. end card: glowing mark, wordmark, glitch pill (2.0s) ----------
+// ---------- 6. end card: orb, wordmark, glitch pill (2.2s) ----------
 function pill(cx,cy,w,h,off){
-  if(off>0){c.save();c.globalCompositeOperation="lighter";[[-off,"rgba(255,40,80,.9)"],[off,"rgba(0,230,255,.9)"]].forEach(([dx,col])=>{rr(cx-w/2+dx,cy-h/2,w,h,h/2);c.fillStyle=col;c.fill()});c.restore()}
-  rr(cx-w/2,cy-h/2,w,h,h/2);c.fillStyle="#fff";c.fill();
-  c.save();c.translate(cx-w/2+22,cy-30);rr(0,0,60,60,16);c.fillStyle="#000";c.fill();logo(30,30,.1,[1,1,1],0);c.restore();
-  txt("habaapp.co.za",cx-w/2+104,cy+2,36,"#0b0f14",600,"left");
-  c.beginPath();c.arc(cx+w/2-48,cy,30,0,7);c.fillStyle="#0b0f14";c.fill();c.strokeStyle="#fff";c.lineWidth=4;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(cx+w/2-60,cy);c.lineTo(cx+w/2-36,cy);c.moveTo(cx+w/2-45,cy-10);c.lineTo(cx+w/2-35,cy);c.lineTo(cx+w/2-45,cy+10);c.stroke()}
-function play(cx,cy,w,h){rr(cx-w/2,cy-h/2,w,h,h/2.6);c.fillStyle="#000";c.fill();c.lineWidth=3;c.strokeStyle="rgba(255,255,255,.55)";c.stroke();
-  const x=cx-w/2+58;c.beginPath();c.moveTo(x-20,cy-28);c.lineTo(x+30,cy);c.lineTo(x-20,cy+28);c.closePath();c.fillStyle=OR;c.fill();
-  txt("GET IT ON",cx-w/2+110,cy-20,22,"rgba(255,255,255,.75)",500,"left");txt("Google Play",cx-w/2+110,cy+16,44,"#fff",600,"left")}
+  if(off>0){c.save();c.globalCompositeOperation="multiply";[[-off,"rgba(255,40,80,.9)"],[off,"rgba(0,230,255,.9)"]].forEach(([dx,col])=>{rr(cx-w/2+dx,cy-h/2,w,h,h/2);c.fillStyle=col;c.fill()});c.restore()}
+  rr(cx-w/2,cy-h/2,w,h,h/2);c.fillStyle=INK;c.fill();
+  orb(cx-w/2+62,cy,76,{e:.7});
+  txt("code.habaapp.co.za",cx-w/2+120,cy+2,38,"#fff",600,"left");
+  c.beginPath();c.arc(cx+w/2-48,cy,30,0,7);c.fillStyle="#fff";c.fill();c.strokeStyle=INK;c.lineWidth=4;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(cx+w/2-60,cy);c.lineTo(cx+w/2-36,cy);c.moveTo(cx+w/2-45,cy-10);c.lineTo(cx+w/2-35,cy);c.lineTo(cx+w/2-45,cy+10);c.stroke()}
 function s7(t){bg();
-  const pop=oe(seg(t,0,.7));logo(W/2,290,.5*(.92+.08*pop),[oe(seg(t,0,.5)),oe(seg(t,.2,.7)),seg(t,.45,.95)],.7+.3*pop,1);
-  const a=oe(seg(t,.35,1));c.save();c.globalAlpha=a;txt("Haba",W/2,470+(1-a)*24,118,"#fff",500);c.restore();
-  const b=oe(seg(t,.7,1.3));c.save();c.globalAlpha=b;txt("Everything. One app.",W/2,570+(1-b)*16,40,"rgba(255,255,255,.55)",400);c.restore();
-  const p=oe(seg(t,1,1.5));if(p>0){const g=t>1&&t<1.35?(1-seg(t,1,1.35))*14*(Math.sin(t*90)>0?1:.5):0;c.save();c.globalAlpha=p;c.translate(0,(1-p)*30);pill(W/2,720,640,104,g);c.restore()}
-  const q=oe(seg(t,1.5,2.1));if(q>0){c.save();c.globalAlpha=q;c.translate(0,(1-q)*30);play(W/2,880,520,104);c.restore()}}
+  const pop=oe(seg(t,0,.7));amb(W/2,280,700,.25*pop);orb(W/2,280,280*(.7+.3*pop),{a:clamp(pop*2),e:1+.3*pop});
+  const a=oe(seg(t,.3,.9));c.save();c.globalAlpha=a;txt("Haba AI",W/2,530+(1-a)*24,120,INK,600);c.restore();
+  const b=oe(seg(t,.6,1.2));c.save();c.globalAlpha=b;txt("Ask anything.",W/2,625+(1-b)*16,42,"rgba(11,15,20,.55)",400);c.restore();
+  const p=oe(seg(t,.9,1.4));if(p>0){const g=t>.9&&t<1.25?(1-seg(t,.9,1.25))*14*(Math.sin(t*90)>0?1:.5):0;c.save();c.globalAlpha=p;c.translate(0,(1-p)*30);pill(W/2,780,720,104,g);c.restore()}
+  const q=oe(seg(t,1.4,1.9));c.save();c.globalAlpha=q;txt("Free · 10 prompts a day",W/2,905,30,"rgba(11,15,20,.5)",500,"center",MONO);c.restore()}
 
-const SC=[[s1,2.0],[sA,3.2],[sB,2.2],[sC,2.8],[sD,2.6],[s7,2.5]];
+const SC=[[s1,1.8],[sA,3.0],[sD,2.0],[sC,3.8],[sM,2.2],[s7,2.2]];
 let T=0;const ST=SC.map(([f,d])=>{const s=T;T+=d;return[s,T,f]});
-function frame(t){c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#000";c.fillRect(0,0,W,H);
-  for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;const e=clamp(Math.min(l/.18,(b-t)/.18));if(e<1){c.fillStyle=`rgba(0,0,0,${1-e})`;c.fillRect(0,0,W,H)}break}
+function frame(t){NT=t;orbFrame(t);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#fff";c.fillRect(0,0,W,H);
+  for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;const e=clamp(Math.min(l/.18,(b-t)/.18));if(e<1){c.fillStyle=`rgba(11,15,20,${1-e})`;c.fillRect(0,0,W,H)}break}
   c.letterSpacing="0px"}
 
 // ---------- controls ----------
@@ -163,13 +175,13 @@ async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://
   const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.64001f",width:cv.width,height:cv.height,bitrate:6e6,framerate:FPS});
   const N=Math.round(dur*FPS);
   for(let i=0;i<N;i++){frame(Math.min(i/FPS,T-.001));const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(f,{keyFrame:i%FPS===0});f.close();while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));if(i%12===0){say(`Rendering… ${Math.round(i/N*100)}%`);await new Promise(r=>setTimeout(r))}}
-  await ve.flush();ve.close();mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-app-ad-v4-15s.mp4")}
+  await ve.flush();ve.close();mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-ai-ad-15s.mp4")}
 async function exportRT(){const stream=cv.captureStream(30),mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
   busy=false;t0=performance.now()+80;rec.start();await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
-  const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-app-ad-v4-15s."+(type.includes("mp4")?"mp4":"webm"))}
+  const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-ai-ad-15s."+(type.includes("mp4")?"mp4":"webm"))}
 $("replay").onclick=()=>{t0=performance.now()};
-$("cp").onclick=async e=>{try{await navigator.clipboard.writeText("Haba — chat, post, ride, shop, work and go live, all in one app. Download Haba on Google Play · habaapp.co.za #Haba");e.target.textContent="Copied ✓"}catch(x){e.target.textContent="Copy failed"}setTimeout(()=>(e.target.textContent="Copy caption"),1500)};
+$("cp").onclick=async e=>{try{await navigator.clipboard.writeText("Meet Haba AI — ask anything, plan, write, learn and code. It even remembers what you build. Free 10 prompts a day · code.habaapp.co.za #HabaAI");e.target.textContent="Copied ✓"}catch(x){e.target.textContent="Copy failed"}setTimeout(()=>(e.target.textContent="Copy caption"),1500)};
 $("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";
   try{if(window.VideoEncoder){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say("Video saved.")}
   catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now()}};
