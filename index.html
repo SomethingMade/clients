@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Haba AI · Ad (15s)</title>
+<title>Haba AI · Voice Chat Ad (15s)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 :root{--bg:#f3f4f8;--fg:#0b0f14;--ok:#047857}
-html,body{height:100%;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,sans-serif}
+html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
 .stage{width:min(100%,calc((100vh - 140px)*1.7778));aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#fff}
 canvas{width:100%;height:100%;display:block}
@@ -19,7 +19,15 @@ button{font:600 13px "Inter",system-ui,sans-serif;padding:11px 18px;border-radiu
 button:hover{background:#0b0f1414}
 button.p{background:#0b0f14;color:#fff;border-color:#0b0f14}
 button:disabled{opacity:.45;cursor:wait}
-#msg{min-height:18px;font-size:12px;color:var(--ok);text-align:center}
+#msg{min-height:18px;font-size:12px;color:var(--ok);text-align:center;max-width:720px}
+.vo{width:min(100%,720px);background:#fff;border:1px solid #0b0f1420;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px #0b0f140d}
+.vo h2{font:700 14px "Inter",system-ui,sans-serif}
+.vo p{font-size:12px;color:#52525b;line-height:1.45}
+.vo textarea{width:100%;font:500 13px/1.5 "JetBrains Mono",Menlo,monospace;border:1px solid #0b0f1420;border-radius:10px;padding:10px;resize:vertical;background:#f7f8fb;color:var(--fg)}
+.vr{display:flex;gap:8px;flex-wrap:wrap}
+.vu{flex:1 1 220px;align-self:center;font-size:13px;color:#52525b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr select{font:500 14px "Inter",system-ui,sans-serif;border:1px solid #0b0f1420;border-radius:999px;padding:10px 12px;background:#fff}
+.vo label{font-size:13px;display:flex;gap:8px;align-items:center;color:#27272a}
 </style>
 </head>
 <body>
@@ -30,6 +38,28 @@ button:disabled{opacity:.45;cursor:wait}
   <button id="dl" class="p">Download video</button>
   <button id="cp">Copy caption</button>
 </div>
+<div class="vo">
+  <h2>AI voiceover</h2>
+  <p>Uses the same Haba AI backend and Grok voice as voice chat in the General tab, so there is no API key to paste. One line per row: <b>start second | text</b>. Edit the script, pick a voice, then generate. The voiceover plays in sync with the preview and is mixed into the downloaded video.</p>
+  <textarea id="vs" rows="7" spellcheck="false" aria-label="Voiceover script"></textarea>
+  <div class="vr">
+    <span id="vu" class="vu">Checking sign-in…</span>
+    <select id="vv" aria-label="Voice"><option value="eve">Eve</option><option value="ara">Ara</option><option value="rex">Rex</option><option value="sal">Sal</option><option value="leo">Leo</option><option value="iris">Iris</option><option value="luna">Luna</option><option value="orion">Orion</option><option value="helios">Helios</option></select>
+    <button id="vg" class="p">Generate voiceover</button>
+  </div>
+  <label><input type="checkbox" id="von" checked> Play voiceover with the preview</label>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
+// Same Firebase project as Haba Code. The session is per origin: host this page next to Haba Code to share its sign-in.
+const app=initializeApp({apiKey:"AIzaSyBQSPwpVbGrdCuOoyitAeWQHIeipj2MgIY",authDomain:"newstart-64c43.firebaseapp.com",databaseURL:"https://newstart-64c43-default-rtdb.firebaseio.com",projectId:"newstart-64c43",storageBucket:"newstart-64c43.firebasestorage.app",messagingSenderId:"941619830061",appId:"1:941619830061:web:de9e0f791eb8f6eacf87a4"});
+const auth=getAuth(app),fns=getFunctions(app),speak=httpsCallable(fns,"habaVoice",{timeout:60000});
+const H=window.HABA={user:null,ready:true,speak,signIn:()=>signInWithPopup(auth,new GoogleAuthProvider())};
+onAuthStateChanged(auth,u=>{H.user=u;window.vAuthUi&&window.vAuthUi()});
+window.vAuthUi&&window.vAuthUi();
+</script>
 <script>
 const INK="#0b0f14",W=1920,H=1080,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
 const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
@@ -86,64 +116,86 @@ function cur(x,y,a=1,s=1){c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(1.3
   c.fillStyle="#fff";c.fill();c.shadowColor="rgba(11,15,20,.35)";c.shadowBlur=18;c.lineWidth=2.6;c.strokeStyle=INK;c.lineJoin="round";c.stroke();c.restore()}
 function ripple(x,y,k,col="255,255,255"){if(k>0&&k<1){c.save();c.strokeStyle=`rgba(${col},${1-k})`;c.lineWidth=4;c.beginPath();c.arc(x,y,20+k*90,0,7);c.stroke();c.restore()}}
 
+// ---------- small helpers: mic icon + voice waveform ----------
+function mic(x,y,k,col){c.save();c.translate(x,y);c.scale(k,k);c.strokeStyle=col;c.lineWidth=5;c.lineCap="round";c.lineJoin="round";
+  rr(-10,-28,20,36,10);c.stroke();c.beginPath();c.arc(0,-4,20,Math.PI,0,true);c.stroke();c.beginPath();c.moveTo(0,16);c.lineTo(0,30);c.stroke();c.restore()}
+function wave(cx,cy,w,amp,t,col,n=25){const gap=w/n;c.fillStyle=col;for(let i=0;i<n;i++){const env=Math.sin(Math.PI*(i+.5)/n),h=6+amp*env*(.35+.65*Math.abs(Math.sin(t*7+i*.8)*Math.cos(t*3.1+i*.37)));rr(cx-w/2+i*gap,cy-h/2,gap*.55,h,gap*.27);c.fill()}}
+
 // ---------- 1. the orb blooms in (1.8s) ----------
 function s1(t){bg();const z=1+.06*seg(t,0,1.8);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
   const p=oe(seg(t,0,.8));amb(W/2,H/2-60,720,.26*p);
   for(let i=0;i<3;i++){const k=seg(t,.35+i*.22,1.25+i*.22);if(k>0&&k<1){c.save();c.strokeStyle=`rgba(150,130,255,${.5*(1-k)})`;c.lineWidth=3;c.beginPath();c.arc(W/2,H/2-60,200+k*520,0,7);c.stroke();c.restore()}}
   orb(W/2,H/2-60,440*(.25+.75*p),{a:clamp(p*2),e:.6+.8*p});
-  const a=oe(seg(t,1,1.5));c.save();c.globalAlpha=a;txt("Meet Haba AI.",W/2,H/2+250+(1-a)*20,92,INK,600);c.restore();c.restore()}
+  const a=oe(seg(t,1,1.5));c.save();c.globalAlpha=a;txt("Haba AI now talks.",W/2,H/2+250+(1-a)*20,92,INK,600);c.restore();c.restore()}
 
-// ---------- 2. ask anything: prompt bar types, send, orb takes over (3.0s) ----------
+// ---------- 2. tap the voice button: the bar collapses into the orb (3.0s) ----------
+function vbtn(x,y,r,fill){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill();c.fillStyle="#fff";[-16,-8,0,8,16].forEach((dx,i)=>{const h=[14,26,38,26,14][i]*r/46;rr(x+dx*r/46-2.6*r/46,y-h/2,5.2*r/46,h,2.6);c.fill()})}
 function sA(t){bg();const z=1+.05*seg(t,0,3);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
-  const S="Plan a 3-day trip to Cape Town",bx=340,by=470,bw=1240,bh=140,sx=bx+bw-84,sy=by+bh/2;
-  const out=io(seg(t,2.45,3)),ap=oe(seg(t,0,.45));amb(W/2,by+bh/2,800,.18*(1-out));
-  c.save();c.globalAlpha=ap*(1-out);c.translate(0,(1-ap)*40-out*120);
-  rr(bx,by,bw,bh,70);c.fillStyle="rgba(11,15,20,.07)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.22)";c.stroke();
-  orb(bx+84,by+bh/2,92,{e:.9});
-  const n=Math.floor(clamp(seg(t,.5,1.9))*S.length),shown=S.slice(0,n);
-  if(!shown)txt("Ask anything…",bx+160,by+bh/2+2,48,"rgba(11,15,20,.4)",400,"left");
-  else{F(500,48);const tw=c.measureText(shown).width;txt(shown,bx+160,by+bh/2+2,48,INK,500,"left");
-    if(n<S.length&&Math.floor(t*3)%2===0){c.fillStyle=INK;c.fillRect(bx+160+tw+3,by+bh/2-28,4,56)}}
-  const bs=1-.08*Math.sin(Math.PI*seg(t,2.3,2.5));c.save();c.translate(sx,sy);c.scale(bs,bs);c.beginPath();c.arc(0,0,46,0,7);c.fillStyle=INK;c.fill();
-  c.strokeStyle="#fff";c.lineWidth=6;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(0,16);c.lineTo(0,-16);c.moveTo(-14,-2);c.lineTo(0,-16);c.lineTo(14,-2);c.stroke();c.restore();c.restore();
-  const m=io(seg(t,1.5,2.3));cur(lerp(1750,sx,m),lerp(930,sy,m),oe(seg(t,1.4,1.6))*(1-seg(t,2.6,2.8)));ripple(sx,sy,seg(t,2.3,2.8),"150,130,255");
-  const th=oe(seg(t,2.55,3));orb(W/2,H/2,300*th,{a:th,e:1.4});c.restore()}
+  const bx=340,by=470,bw=1240,bh=140,sx=bx+bw-84,sy=by+bh/2;
+  const ap=oe(seg(t,0,.45)),k=io(seg(t,1.5,2.15)),w=lerp(bw,bh,k),ca=1-seg(t,1.45,1.8),bf=1-seg(t,1.9,2.2);
+  amb(W/2,H/2,800,.18+.14*seg(t,1.5,3));
+  c.save();c.globalAlpha=ap*bf;c.translate(0,(1-ap)*40);
+  rr(W/2-w/2,by,w,bh,70);c.fillStyle="rgba(11,15,20,.07)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.22)";c.stroke();
+  c.save();c.globalAlpha*=ca;orb(bx+84,by+bh/2,92,{e:.9});txt("Ask anything",bx+160,by+bh/2+2,48,"rgba(11,15,20,.4)",400,"left");
+  mic(sx-120,sy+2,.8,"rgba(11,15,20,.5)");
+  const bs=1-.1*Math.sin(Math.PI*seg(t,1.3,1.5));c.save();c.translate(sx,sy);c.scale(bs,bs);vbtn(0,0,46,INK);c.restore();c.restore();c.restore();
+  const m=io(seg(t,.5,1.3));cur(lerp(1750,sx,m),lerp(930,sy,m),oe(seg(t,.45,.65))*(1-seg(t,1.55,1.75)));ripple(sx,sy,seg(t,1.3,1.8),"150,130,255");
+  const o=seg(t,1.8,3),oa=oe(seg(t,1.8,2.15));
+  for(let i=0;i<2;i++){const r=seg(t,2.2+i*.3,3);if(r>0&&r<1){c.save();c.strokeStyle=`rgba(150,130,255,${.5*(1-r)})`;c.lineWidth=3;c.beginPath();c.arc(W/2,H/2,180+r*420,0,7);c.stroke();c.restore()}}
+  orb(W/2,H/2,lerp(140,320,oe(o)),{a:oa,e:lerp(.7,1.5,oe(o))});c.restore()}
 
-// ---------- 3. kinetic words (2.0s) ----------
-function sD(t){bg();const Wd=["Ask.","Write.","Learn.","Plan."];
-  Wd.forEach((s,i)=>{const l=t-i*.34;if(l<0)return;const e=oe(seg(l,0,.22)),o=1-seg(l,.26,.34);if(o<=0)return;
-    c.save();c.globalAlpha=e*o;c.translate(W/2,H/2+(1-e)*70);c.rotate(-.08*(1-e));txt(s,0,0,230,INK,600);c.restore()});
-  const l=t-1.4;if(l>0){const e=oe(seg(l,0,.3));amb(W/2,H/2-120,600,.2*e);c.save();c.globalAlpha=e;c.translate(0,(1-e)*50);txt("Anything.",W/2,H/2+90,200,INK,600);c.restore();orb(W/2,H/2-180,190*(.6+.4*e),{a:e,e:1.1})}}
+// ---------- 3. "Can I help you?": the orb opens into a full-screen glow (2.0s) ----------
+function sG(t){bg();
+  const k=io(seg(t,0,.75)),r=lerp(170,1250,k);
+  c.save();c.beginPath();c.arc(W/2,H/2,r,0,7);c.clip();
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,"#8f48e8");g.addColorStop(.45,"#c35ce0");g.addColorStop(.75,"#d99dee");g.addColorStop(1,"#8fa8f2");c.fillStyle=g;c.fillRect(0,0,W,H);
+  const hz=c.createRadialGradient(W/2,H/2,0,W/2,H/2,520);hz.addColorStop(0,"rgba(255,255,255,.28)");hz.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=hz;c.fillRect(0,0,W,H);
+  const p=.5+.5*Math.sin(t*3);c.beginPath();c.arc(W/2,H/2-130,330+p*14,0,7);c.fillStyle="rgba(255,255,255,.12)";c.fill();c.strokeStyle="rgba(255,255,255,.3)";c.lineWidth=3;c.stroke();
+  orb(W/2,H/2-130,320*(.8+.2*oe(seg(t,.1,.8))),{e:1.7});
+  const a=oe(seg(t,.55,1.05));c.save();c.globalAlpha=a;c.translate(0,(1-a)*24);F(600,104);const w1=c.measureText("Can I help ").width,w2=c.measureText("you?").width,x0=W/2-(w1+w2)/2;
+  txt("Can I help ",x0,H/2+260,104,"#fff",600,"left");txt("you?",x0+w1,H/2+260,104,"#7ee8ff",600,"left");c.restore();
+  c.restore()}
 
-// ---------- 4. real chat: two questions, two answers (3.8s) ----------
+// ---------- 4. a real voice conversation (3.8s) ----------
 function uMsg(s,y,a){if(a<=0)return;F(500,40);const w=c.measureText(s).width+80;c.save();c.globalAlpha=a;c.translate(0,(1-a)*24);rr(1440-w,y,w,92,46);c.fillStyle=INK;c.fill();txt(s,1440-w/2,y+47,40,"#fff",500);c.restore()}
 function dots(x,y,t,a){if(a<=0)return;c.save();c.globalAlpha=a;for(let i=0;i<3;i++){const u=.5+.5*Math.sin(t*9-i*.9);c.fillStyle=`rgba(11,15,20,${.3+.6*u})`;c.beginPath();c.arc(x+i*34,y-u*8,10,0,7);c.fill()}c.restore()}
 function aMsg(lines,y,p,a){if(a<=0)return;let left=Math.floor(p*lines.join("").length);c.save();c.globalAlpha=a;orb(500,y+22,64,{e:.9});
   lines.forEach((s,i)=>{const k=Math.max(0,Math.min(s.length,left));left-=s.length;if(k>0)txt(s.slice(0,k),560,y+i*56,36,"rgba(11,15,20,.94)",400,"left")});c.restore()}
 function sC(t){bg();const z=1+.04*seg(t,0,3.8);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
   const pp=oe(seg(t,0,.45));c.save();c.globalAlpha=pp;c.translate(0,(1-pp)*30);rr(420,70,1080,940,44);c.fillStyle="rgba(11,15,20,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.14)";c.stroke();
-  orb(500,140,64,{e:.8});txt("Haba AI",556,141,38,INK,600,"left");c.beginPath();c.moveTo(460,190);c.lineTo(1460,190);c.strokeStyle="rgba(11,15,20,.1)";c.lineWidth=2;c.stroke();c.restore();
-  uMsg("Plan 3 days in Cape Town",250,oe(seg(t,.3,.6))*pp);
+  orb(500,140,64,{e:.8});txt("Haba AI",556,141,38,INK,600,"left");
+  rr(1330,114,130,52,26);c.fillStyle="rgba(124,92,255,.14)";c.fill();txt("Voice",1395,141,26,"#5b3fd6",600);
+  c.beginPath();c.moveTo(460,190);c.lineTo(1460,190);c.strokeStyle="rgba(11,15,20,.1)";c.lineWidth=2;c.stroke();
+  c.beginPath();c.moveTo(460,892);c.lineTo(1460,892);c.stroke();
+  const st=t<.6?0:t<1.3?1:t<2.3?2:t<2.75?0:t<3.15?1:2,amp=[64,6,40][st];
+  c.beginPath();c.arc(520,952,36,0,7);c.fillStyle=st===0?"#7c5cff":"rgba(11,15,20,.1)";c.fill();mic(520,954,.62,st===0?"#fff":"rgba(11,15,20,.6)");
+  wave(850,952,380,amp,t,st===0?"rgba(124,92,255,.85)":"rgba(11,15,20,.45)");
+  txt(["Listening… just talk","Thinking…","Speaking…"][st],1060,953,30,"rgba(11,15,20,.55)",500,"left");c.restore();
+  uMsg("Build me a login page",250,oe(seg(t,.3,.6))*pp);
   dots(580,430,t,oe(seg(t,.7,.9))*(1-seg(t,1.2,1.3)));if(t>.7&&t<1.3)orb(500,432,64,{e:1.3});
-  aMsg(["Day 1: Table Mountain, then Bo-Kaap.","Day 2: Cape Point and the penguins.","Day 3: Stellenbosch for wine and views."],410,seg(t,1.3,2.15),oe(seg(t,1.25,1.4)));
-  uMsg("Make it cheaper",660,oe(seg(t,2.35,2.65)));
+  aMsg(["Sure. Opening the Agent now.","I’ll start with the sign-in form."],410,seg(t,1.3,2.15),oe(seg(t,1.25,1.4)));
+  uMsg("Add Google sign-in",660,oe(seg(t,2.35,2.65)));
   dots(580,830,t,oe(seg(t,2.75,2.95))*(1-seg(t,3.05,3.15)));if(t>2.75&&t<3.15)orb(500,832,64,{e:1.3});
-  aMsg(["Hike Lion’s Head instead of the cable car.","Free, and the view is just as good."],810,seg(t,3.15,3.75),oe(seg(t,3.1,3.25)));
+  aMsg(["Done. It’s live in your project."],810,seg(t,3.15,3.75),oe(seg(t,3.1,3.25)));
   c.restore()}
 
-// ---------- 5. it remembers what you build (2.2s) ----------
+// ---------- 5. say it, the Agent builds it (2.2s) ----------
 function sM(t){bg();const z=1+.04*seg(t,0,2.2);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
-  const tp=oe(seg(t,0,.5));c.save();c.globalAlpha=tp;txt("It remembers what you build.",W/2,150+(1-tp)*20,66,INK,600);c.restore();
-  const wp=oe(seg(t,.1,.6));c.save();c.globalAlpha=wp;c.translate(0,(1-wp)*30);rr(200,290,700,560,30);c.fillStyle="rgba(11,15,20,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.16)";c.stroke();
-  [0,1,2].forEach(i=>{c.beginPath();c.arc(250+i*28,335,8,0,7);c.fillStyle=["#ff6b6b","#ffb020","#6ee7b7"][i];c.globalAlpha=wp*.8;c.fill()});c.globalAlpha=wp;
-  rr(380,312,190,46,23);c.fillStyle="rgba(11,15,20,.08)";c.fill();txt("index.html",475,336,24,"rgba(11,15,20,.8)",500,"center",MONO);
+  const tp=oe(seg(t,0,.5));c.save();c.globalAlpha=tp;txt("Say it. The Agent builds it.",W/2,150+(1-tp)*20,66,INK,600);c.restore();
+  const oa=oe(seg(t,.1,.6));amb(480,520,520,.2*oa);orb(480,500,300*(.7+.3*oa),{a:oa,e:1.2});
+  c.save();c.globalAlpha=oa;c.translate(0,(1-oa)*30);rr(240,730,480,120,60);c.fillStyle="rgba(124,92,255,.12)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(124,92,255,.45)";c.stroke();
+  c.beginPath();c.arc(310,790,36,0,7);c.fillStyle="#7c5cff";c.fill();mic(310,792,.62,"#fff");wave(525,790,300,44,t,"rgba(124,92,255,.85)",21);
+  txt("“Build me a login page.”",480,910,36,"rgba(11,15,20,.7)",400);c.restore();
+  const k=io(seg(t,.6,1.1));if(k>0){c.save();c.lineWidth=5;c.lineCap="round";c.strokeStyle="rgba(150,130,255,.9)";c.setLineDash([2,16]);c.beginPath();c.moveTo(680,520);c.lineTo(lerp(680,1000,k),520);c.stroke();c.setLineDash([]);
+    c.fillStyle=INK;c.shadowColor="#a79bff";c.shadowBlur=26;c.beginPath();c.arc(lerp(680,1000,k),520,12,0,7);c.fill();c.restore()}
+  const wp=oe(seg(t,.9,1.3));c.save();c.globalAlpha=wp;c.translate(0,(1-wp)*30);rr(1020,290,700,560,30);c.fillStyle="rgba(11,15,20,.04)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.16)";c.stroke();
+  [0,1,2].forEach(i=>{c.beginPath();c.arc(1070+i*28,335,8,0,7);c.fillStyle=["#ff6b6b","#ffb020","#6ee7b7"][i];c.globalAlpha=wp*.8;c.fill()});c.globalAlpha=wp;
+  rr(1200,312,190,46,23);c.fillStyle="rgba(11,15,20,.08)";c.fill();txt("login.html",1295,336,24,"rgba(11,15,20,.8)",500,"center",MONO);
   const WD=[300,420,360,500,240,460,380,320,200],IN=[0,40,40,80,80,40,80,40,0],CL=["#7c5cff","#36d1dc","rgba(11,15,20,.55)"];
-  WD.forEach((w,i)=>{const a=oe(seg(t,.3+i*.07,.55+i*.07));c.globalAlpha=wp;rr(240+IN[i],410+i*44,w*a,16,8);c.fillStyle=CL[i%3];c.fill()});c.restore();
-  const k=io(seg(t,.9,1.4));if(k>0){c.save();c.lineWidth=5;c.lineCap="round";c.strokeStyle="rgba(150,130,255,.9)";c.setLineDash([2,16]);c.beginPath();c.moveTo(900,570);c.lineTo(lerp(900,1230,k),570);c.stroke();c.setLineDash([]);
-    c.fillStyle=INK;c.shadowColor="#a79bff";c.shadowBlur=26;c.beginPath();c.arc(lerp(900,1230,k),570,12,0,7);c.fill();c.restore()}
-  const oa=oe(seg(t,.9,1.3));amb(1380,570,520,.2*oa);orb(1380,570,280*(.7+.3*oa),{a:oa,e:1.2});
-  const bp=oe(seg(t,1.4,1.8));if(bp>0){c.save();c.globalAlpha=bp;c.translate(0,(1-bp)*24);rr(980,760,800,150,40);c.fillStyle="rgba(11,15,20,.06)";c.fill();c.lineWidth=2;c.strokeStyle="rgba(11,15,20,.18)";c.stroke();
-    txt("Last time you built the login page.",1020,806,34,"rgba(11,15,20,.95)",400,"left");txt("Want to add Google sign-in?",1020,864,34,"rgba(11,15,20,.65)",400,"left");c.restore()}
+  WD.forEach((w,i)=>{const a=oe(seg(t,1.1+i*.09,1.35+i*.09));c.globalAlpha=wp;rr(1060+IN[i],410+i*44,w*a,16,8);c.fillStyle=CL[i%3];c.fill()});c.restore();
+  const bp=oe(seg(t,1.55,1.95));if(bp>0){c.save();c.globalAlpha=bp;c.translate(0,(1-bp)*24);rr(1100,880,540,100,50);c.fillStyle=INK;c.fill();
+    c.beginPath();c.arc(1160,930,28,0,7);c.fillStyle="#34d399";c.fill();c.strokeStyle=INK;c.lineWidth=6;c.lineCap="round";c.lineJoin="round";c.beginPath();c.moveTo(1148,931);c.lineTo(1157,940);c.lineTo(1174,920);c.stroke();
+    txt("Login page ready",1210,932,36,"#fff",600,"left");c.restore()}
   c.restore()}
 
 // ---------- 6. end card: orb, wordmark, glitch pill (2.2s) ----------
@@ -156,11 +208,11 @@ function pill(cx,cy,w,h,off){
 function s7(t){bg();
   const pop=oe(seg(t,0,.7));amb(W/2,280,700,.25*pop);orb(W/2,280,280*(.7+.3*pop),{a:clamp(pop*2),e:1+.3*pop});
   const a=oe(seg(t,.3,.9));c.save();c.globalAlpha=a;txt("Haba AI",W/2,530+(1-a)*24,120,INK,600);c.restore();
-  const b=oe(seg(t,.6,1.2));c.save();c.globalAlpha=b;txt("Ask anything.",W/2,625+(1-b)*16,42,"rgba(11,15,20,.55)",400);c.restore();
+  const b=oe(seg(t,.6,1.2));c.save();c.globalAlpha=b;txt("Voice chat is here. Just say it.",W/2,625+(1-b)*16,42,"rgba(11,15,20,.55)",400);c.restore();
   const p=oe(seg(t,.9,1.4));if(p>0){const g=t>.9&&t<1.25?(1-seg(t,.9,1.25))*14*(Math.sin(t*90)>0?1:.5):0;c.save();c.globalAlpha=p;c.translate(0,(1-p)*30);pill(W/2,780,720,104,g);c.restore()}
   const q=oe(seg(t,1.4,1.9));c.save();c.globalAlpha=q;txt("Free · 10 prompts a day",W/2,905,30,"rgba(11,15,20,.5)",500,"center",MONO);c.restore()}
 
-const SC=[[s1,1.8],[sA,3.0],[sD,2.0],[sC,3.8],[sM,2.2],[s7,2.2]];
+const SC=[[s1,1.8],[sA,3.0],[sG,2.0],[sC,3.8],[sM,2.2],[s7,2.2]];
 let T=0;const ST=SC.map(([f,d])=>{const s=T;T+=d;return[s,T,f]});
 function frame(t){NT=t;orbFrame(t);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#fff";c.fillRect(0,0,W,H);
   for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;const e=clamp(Math.min(l/.18,(b-t)/.18));if(e<1){c.fillStyle=`rgba(11,15,20,${1-e})`;c.fillRect(0,0,W,H)}break}
@@ -170,22 +222,72 @@ function frame(t){NT=t;orbFrame(t);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c
 const $=id=>document.getElementById(id),say=s=>$("msg").textContent=s||"";
 let t0=performance.now(),busy=false;
 const save=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()};
-async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.0/+esm");const FPS=30,dur=T;let err=null;
-  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:cv.width,height:cv.height,frameRate:FPS},fastStart:"in-memory"});
+async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.0/+esm");const FPS=30,dur=T;let err=null,ab=null;
+  const acfg={codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000};
+  if(VO.length&&window.AudioEncoder){try{if(await aacOK()){say("Mixing voiceover…");ab=await mixVO()}}catch(x){ab=null}}
+  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:cv.width,height:cv.height,frameRate:FPS},audio:ab?{codec:"aac",numberOfChannels:2,sampleRate:48000}:undefined,fastStart:"in-memory"});
   const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.64001f",width:cv.width,height:cv.height,bitrate:6e6,framerate:FPS});
   const N=Math.round(dur*FPS);
   for(let i=0;i<N;i++){frame(Math.min(i/FPS,T-.001));const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(f,{keyFrame:i%FPS===0});f.close();while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));if(i%12===0){say(`Rendering… ${Math.round(i/N*100)}%`);await new Promise(r=>setTimeout(r))}}
-  await ve.flush();ve.close();mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-ai-ad-15s.mp4")}
-async function exportRT(){const stream=cv.captureStream(30),mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
+  await ve.flush();ve.close();
+  if(ab){const ae=new AudioEncoder({output:(ch,m)=>mux.addAudioChunk(ch,m),error:e=>(err=e)});ae.configure(acfg);const L=ab.getChannelData(0),R=ab.getChannelData(1),n=ab.length,step=4800;
+    for(let o=0;o<n;o+=step){const k=Math.min(step,n-o),d=new Float32Array(k*2);d.set(L.subarray(o,o+k),0);d.set(R.subarray(o,o+k),k);
+      const ad=new AudioData({format:"f32-planar",sampleRate:48000,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(o*1e6/48000),data:d});ae.encode(ad);ad.close()}
+    await ae.flush();ae.close()}
+  mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-ai-voice-ad-15s.mp4")}
+async function exportRT(){const stream=cv.captureStream(30);let ds=null;
+  if(VO.length){const ctx=vAC();ds=ctx.createMediaStreamDestination();ds.stream.getAudioTracks().forEach(x=>stream.addTrack(x))}
+  const mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
-  busy=false;t0=performance.now()+80;rec.start();await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
-  const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-ai-ad-15s."+(type.includes("mp4")?"mp4":"webm"))}
-$("replay").onclick=()=>{t0=performance.now()};
-$("cp").onclick=async e=>{try{await navigator.clipboard.writeText("Meet Haba AI — ask anything, plan, write, learn and code. It even remembers what you build. Free 10 prompts a day · code.habaapp.co.za #HabaAI");e.target.textContent="Copied ✓"}catch(x){e.target.textContent="Copy failed"}setTimeout(()=>(e.target.textContent="Copy caption"),1500)};
-$("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";
-  try{if(window.VideoEncoder){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say("Video saved.")}
-  catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now()}};
-let last=0;function loop(n){requestAnimationFrame(loop);if(document.hidden||busy||n-last<33)return;last=n;const el=Math.max(0,(performance.now()-t0)/1000);frame(Math.min(el%(T+.8),T-.001))}
+  busy=false;t0=performance.now()+80;rec.start();if(ds){const ctx=vAC();VSRC=vSched(ctx,ds,0,ctx.currentTime+.08)}await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
+  vStopAll();const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-ai-voice-ad-15s."+(type.includes("mp4")?"mp4":"webm"))}
+// ---------- AI voiceover (xAI text-to-speech): generate, preview in sync, mix into the export ----------
+$("vs").value=`0.9 | Haba AI now talks.
+2.3 | Tap the mic, and just talk.
+5.4 | Can I help you?
+7.2 | Ask for anything, and it answers out loud.
+10.9 | Say it. The Agent builds it.
+13.4 | Voice chat is here.`;
+let AC=null,VG=null,VO=[],VSRC=[],lastCyc=0;
+const vAC=()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();VG=AC.createGain();VG.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC};
+const vLines=()=>$("vs").value.split("\n").map(l=>l.trim().match(/^(\d+(?:\.\d+)?)\s*\|\s*(.+)$/)).filter(Boolean).map(m=>({t:parseFloat(m[1]),text:m[2]})).sort((a,b)=>a.t-b.t);
+const vStopAll=()=>{VSRC.forEach(x=>{try{x.stop()}catch(e){}});VSRC=[]};
+const vEnd=i=>(VO[i+1]?VO[i+1].t:T)-.05;
+const aacOK=async()=>{try{return !!window.AudioEncoder&&(await AudioEncoder.isConfigSupported({codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000})).supported}catch(e){return false}};
+const vRate=i=>clamp(VO[i].buf.duration/Math.max(.3,vEnd(i)-VO[i].t),1,1.3); // speed a line up a little so it never runs into the next one
+function vSched(ctx,dest,offset,base){const out=[];VO.forEach((v,i)=>{const r=vRate(i),st=v.t-offset;if(st+v.buf.duration/r<=0)return;
+  const x=ctx.createBufferSource();x.buffer=v.buf;x.playbackRate.value=r;x.connect(dest);if(st>=0)x.start(base+st);else x.start(base,-st*r);out.push(x)});return out}
+function scheduleVO(offset){vStopAll();if(!VO.length||!$("von").checked||offset>=T)return;const ctx=vAC();VSRC=vSched(ctx,VG,offset,ctx.currentTime+.05)}
+async function mixVO(){const off=new OfflineAudioContext(2,Math.ceil(T*48000),48000);vSched(off,off.destination,0,0);return off.startRendering()}
+$("von").onchange=()=>{const cyc=((performance.now()-t0)/1000)%(T+.8);if($("von").checked)scheduleVO(cyc);else vStopAll()};
+window.vAuthUi=()=>{const u=window.HABA&&window.HABA.user;$("vu").textContent=u?("Signed in as "+(u.email||u.displayName||"Haba user")):"Not signed in. Generating will ask you to sign in with Google.";};
+if(window.HABA)window.vAuthUi();
+const b64buf=b=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+const vErr=x=>{const c=String(x&&x.code||""),m=String(x&&x.message||x);
+  if(c.includes("not-found")||c.includes("unimplemented"))return "the habaVoice function isn't deployed yet. Deploy functions/habaVoice.js first.";
+  if(c.includes("unauthenticated"))return "please sign in first.";
+  if(c.includes("unavailable")||c.includes("internal"))return "the voice service returned an error. Try again in a moment.";
+  if(/popup|auth\//i.test(c+m))return "Google sign-in didn't complete. Host this page on a domain that's authorized in Firebase Auth (the same one as Haba Code).";
+  return m};
+$("vg").onclick=async e=>{const ls=vLines(),b=e.target,H=window.HABA;
+  if(!H){say("Firebase didn't load. Check your connection and reload.");return}
+  if(!ls.length){say("Add at least one line, like: 0.9 | Haba AI now talks.");return}
+  b.disabled=true;b.textContent="Generating…";VO=[];vStopAll();const ctx=vAC();
+  try{if(!H.user){say("Signing in…");await H.signIn()}
+    for(let i=0;i<ls.length;i++){say(`Generating voiceover ${i+1} of ${ls.length}…`);
+      const r=await H.speak({text:ls[i].text,voice:$("vv").value,language:"en"}),d=r.data||{};if(!d.audio)throw new Error("The voice service sent no audio.");
+      VO.push({t:ls[i].t,text:ls[i].text,buf:await ctx.decodeAudioData(b64buf(d.audio))})}
+    const tight=VO.filter((v,i)=>v.buf.duration/1.3>vEnd(i)-v.t).length;
+    say(tight?`Voiceover ready, but ${tight} line${tight>1?"s are":" is"} too long for its slot. Shorten it or move the next line later.`:"Voiceover ready. Playing it with the preview.");
+    t0=performance.now();lastCyc=0;scheduleVO(0)}
+  catch(x){VO=[];console.error(x);say("Voiceover failed: "+vErr(x))}
+  finally{b.disabled=false;b.textContent="Generate voiceover"}};
+$("replay").onclick=()=>{t0=performance.now();lastCyc=0;scheduleVO(0)};
+$("cp").onclick=async e=>{try{await navigator.clipboard.writeText("Haba AI now talks. Tap the mic, say what you want, and the Agent builds it — hands-free. Free 10 prompts a day · code.habaapp.co.za #HabaAI");e.target.textContent="Copied ✓"}catch(x){e.target.textContent="Copy failed"}setTimeout(()=>(e.target.textContent="Copy caption"),1500)};
+$("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";vStopAll();
+  try{if(window.VideoEncoder&&(!VO.length||await aacOK())){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say(VO.length?"Video saved with voiceover.":"Video saved (no voiceover yet).")}
+  catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now();lastCyc=0;scheduleVO(0)}};
+let last=0;function loop(n){requestAnimationFrame(loop);if(document.hidden||busy||n-last<33)return;last=n;const el=Math.max(0,(performance.now()-t0)/1000),cyc=el%(T+.8);if(cyc<lastCyc-.3)scheduleVO(cyc);lastCyc=cyc;frame(Math.min(cyc,T-.001))}
 Promise.race([Promise.all([document.fonts.load('500 44px "Inter"'),document.fonts.load('600 84px "Inter"'),document.fonts.load('500 34px "JetBrains Mono"')]),new Promise(r=>setTimeout(r,2000))]).finally(()=>{t0=performance.now();requestAnimationFrame(loop)});
 </script>
 </body>
