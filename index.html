@@ -12,7 +12,7 @@
 :root{--bg:#f3f4f8;--fg:#0b0f14;--ok:#047857}
 html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
-.stage{width:min(100%,calc((100vh - 230px)*.5625));aspect-ratio:9/16;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#000}
+.stage{width:min(100%,calc((100vh - 230px)*.8));aspect-ratio:4/5;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#000}
 canvas{width:100%;height:100%;display:block}
 .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 button{font:600 13px "Inter",system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:1px solid #0b0f1420;background:#0b0f1408;color:#27272a;cursor:pointer;transition:.2s}
@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:wait}
 </style>
 </head>
 <body>
-<div class="stage"><canvas id="cv" width="720" height="1280"></canvas></div>
+<div class="stage"><canvas id="cv" width="720" height="900"></canvas></div>
 <div id="msg"></div>
 <div class="bar">
   <button id="replay">↻ Replay</button>
@@ -61,7 +61,7 @@ onAuthStateChanged(auth,u=>{H.user=u;window.vAuthUi&&window.vAuthUi()});
 window.vAuthUi&&window.vAuthUi();
 </script>
 <script>
-const INK="#0b0f14",W=1080,H=1920,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
+const INK="#0b0f14",W=1080,H=1350,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
 const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const oe=t=>{t=clamp(t);return t>=1?1:1-Math.pow(2,-10*t)};
@@ -88,9 +88,9 @@ function man(x,y,k,sm=0){c.save();c.translate(x,y);ring(0,-205,62,seg(k,0,.55));
   if(sm>0){ink(5);dr(120,sm);c.beginPath();c.arc(0,-198,26,.2,Math.PI-.2);c.stroke();off();c.fillStyle="#fff";[-22,22].forEach(dx=>{c.beginPath();c.arc(dx,-222,5*oe(sm),0,7);c.fill()})}c.restore()}
 function spot(x,y,tx2,ty2,a,wd=560){if(a<=0)return;const ang=Math.atan2(ty2-y,tx2-x),len=Math.hypot(tx2-x,ty2-y)*1.5;c.save();c.globalAlpha=a;c.translate(x,y);c.rotate(ang);
   const g=c.createLinearGradient(0,0,len,0);g.addColorStop(0,"rgba(255,255,255,.5)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(len,-wd/2);c.lineTo(len,wd/2);c.closePath();c.fill();c.restore()}
-function halo(x,y,r,a){if(a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${.2*a})`);g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(0,0,W,H)}
+function halo(x,y,r,a){if(a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${.2*a})`);g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(-2000,-2000,5000,6000)}
 const BK=()=>{c.fillStyle="#000";c.fillRect(0,0,W,H)};
-function cam(t,D,f){const z=1+.06*(1-io(seg(t,0,D)));c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);f();c.restore()}
+function cam(t,D,f){const z=1+.06*(1-io(seg(t,0,D)));c.save();c.translate(W/2,H/2);c.scale(z*.85,z*.85);c.translate(-540,-1035);f();c.restore()}
 function xf(t,D,first,last){const a=Math.max(first?0:1-seg(t,0,.2),last?0:seg(t,D-.2,D));if(a>0){c.save();c.globalAlpha=a;c.fillStyle="#000";c.fillRect(0,0,W,H);c.restore()}}
 const cap=(s,y,t,a,sz=58)=>{const k=rv(t,a,a+.5);tx(s,540,y+(1-k)*20,sz,k)};
 
