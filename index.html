@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Haba Subscriptions · Ad (24s)</title>
+<title>Haba Subscriptions · Ad (15s)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
@@ -254,10 +254,10 @@ function sF(t){const g=c.createRadialGradient(W/2,H/2,0,W/2,H/2,1250);g.addColor
   const q=oe(seg(t,2.8,3.3));c.save();c.globalAlpha=q;txt("habaapp.co.za · From R4.99 a month · Secure payment by Yoco",W/2,965,30,"rgba(11,15,20,.5)",500,"center",MONO);c.restore();
   xf(t,4.2,false,true)}
 
-const SC=[[sP,4.4],[sS,5.2],[sB,3.6],[s30,3.4],[sK,2.8],[sF,4.2]];
-let T=0;const ST=SC.map(([f,d])=>{const s=T;T+=d;return[s,T,f]});
+const SC=[[sP,3.0,4.4/3.0],[sS,3.6,5.2/3.6],[sB,2.4,1.5],[s30,2.4,3.4/2.4],[sF,3.6,4.2/3.6]]; // 15s total; [scene, seconds, speed-up]
+let T=0;const ST=SC.map(([f,d,k])=>{const s=T;T+=d;return[s,T,f,k||1]});
 function frame(t){NT=t;c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#fff";c.fillRect(0,0,W,H);
-  for(const[a,b,f]of ST)if(t>=a&&t<=b){const l=t-a;f(l);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.filter="none";break}
+  for(const[a,b,f,k]of ST)if(t>=a&&t<=b){const l=t-a;f(l*k);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.filter="none";break}
   c.letterSpacing="0px"}
 
 // ---------- controls ----------
@@ -276,20 +276,19 @@ async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://
     for(let o=0;o<n;o+=step){const k=Math.min(step,n-o),d=new Float32Array(k*2);d.set(L.subarray(o,o+k),0);d.set(R.subarray(o,o+k),k);
       const ad=new AudioData({format:"f32-planar",sampleRate:48000,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(o*1e6/48000),data:d});ae.encode(ad);ad.close()}
     await ae.flush();ae.close()}
-  mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-subscriptions-ad-24s.mp4")}
+  mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-subscriptions-ad-15s.mp4")}
 async function exportRT(){const stream=cv.captureStream(30);let ds=null;
   if(VO.length){const ctx=vAC();ds=ctx.createMediaStreamDestination();ds.stream.getAudioTracks().forEach(x=>stream.addTrack(x))}
   const mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
   busy=false;t0=performance.now()+80;rec.start();if(ds){const ctx=vAC();VSRC=vSched(ctx,ds,0,ctx.currentTime+.08)}await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
-  vStopAll();const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-subscriptions-ad-24s."+(type.includes("mp4")?"mp4":"webm"))}
+  vStopAll();const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-subscriptions-ad-15s."+(type.includes("mp4")?"mp4":"webm"))}
 // ---------- AI voiceover (xAI text-to-speech): generate, preview in sync, mix into the export ----------
-$("vs").value=`0.4 | Creators, set your price. Turn on subscriptions.
-4.8 | Fans subscribe in a tap. Perks, welcome note, done.
-10 | A badge on every reply.
-13.6 | Thirty days a payment. No auto-renew.
-17 | From four ninety-nine a month.
-19.8 | Haba Subscriptions. Back your favourite creators. On Google Play.`;
+$("vs").value=`0.3 | Creators, set your price.
+3.2 | Fans subscribe in a tap.
+6.8 | A badge on every reply.
+9.2 | Thirty days a payment. No auto-renew.
+11.6 | Haba Subscriptions. Now on Google Play.`;
 let AC=null,VG=null,VO=[],VSRC=[],lastCyc=0;
 const vAC=()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();VG=AC.createGain();VG.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC};
 const vLines=()=>$("vs").value.split("\n").map(l=>l.trim().match(/^(\d+(?:\.\d+)?)\s*\|\s*(.+)$/)).filter(Boolean).map(m=>({t:parseFloat(m[1]),text:m[2]})).sort((a,b)=>a.t-b.t);
