@@ -3,31 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>How to use Haba · Motion graphic (18s, line art)</title>
+<title>Haba · Logo motion graphic (6s)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..800&family=Michroma&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 :root{--bg:#f3f4f8;--fg:#0b0f14;--ok:#047857}
 html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
-.stage{width:min(100%,calc((100vh - 230px)*.8));aspect-ratio:4/5;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#000}
+.stage{width:min(100%,calc((100vh - 170px)*.8));aspect-ratio:4/5;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0b0f1414,0 30px 80px #0b0f1426;background:#000}
 canvas{width:100%;height:100%;display:block}
-.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 button{font:600 13px "Inter",system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:1px solid #0b0f1420;background:#0b0f1408;color:#27272a;cursor:pointer;transition:.2s}
 button:hover{background:#0b0f1414}
 button.p{background:#0b0f14;color:#fff;border-color:#0b0f14}
 button:disabled{opacity:.45;cursor:wait}
+label{font-size:13px;display:flex;gap:8px;align-items:center;color:#27272a}
 #msg{min-height:18px;font-size:12px;color:var(--ok);text-align:center;max-width:720px}
-.vo{width:min(100%,720px);background:#fff;border:1px solid #0b0f1420;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px #0b0f140d}
-.vo h2{font:700 14px "Inter",system-ui,sans-serif}
-.vo p{font-size:12px;color:#52525b;line-height:1.45}
-.vo textarea{width:100%;font:500 13px/1.5 "JetBrains Mono",Menlo,monospace;border:1px solid #0b0f1420;border-radius:10px;padding:10px;resize:vertical;background:#f7f8fb;color:var(--fg)}
-.vr{display:flex;gap:8px;flex-wrap:wrap}
-.vu{flex:1 1 220px;align-self:center;font-size:13px;color:#52525b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vr select{font:500 14px "Inter",system-ui,sans-serif;border:1px solid #0b0f1420;border-radius:999px;padding:10px 12px;background:#fff}
-.vo label{font-size:13px;display:flex;gap:8px;align-items:center;color:#27272a}
 </style>
 </head>
 <body>
@@ -36,182 +29,66 @@ button:disabled{opacity:.45;cursor:wait}
 <div class="bar">
   <button id="replay">↻ Replay</button>
   <button id="dl" class="p">Download video</button>
-  <button id="cp">Copy caption</button>
+  <label><input type="checkbox" id="sfx" checked> Sound effects</label>
 </div>
-<div class="vo">
-  <h2>AI voiceover</h2>
-  <p>Uses the same Haba AI backend and Grok voice as voice chat in the General tab, so there is no API key to paste. Write it like a TV ad: full flowing sentences. Each <b>start second | text</b> block is read in one continuous take (extra lines continue the same take), so it sounds natural instead of line by line. Edit the script, pick a voice, then generate. The voiceover plays in sync with the preview and is mixed into the downloaded video.</p>
-  <textarea id="vs" rows="6" spellcheck="false" aria-label="Voiceover script"></textarea>
-  <div class="vr">
-    <span id="vu" class="vu">Checking sign-in…</span>
-    <select id="vv" aria-label="Voice"><option value="eve">Eve</option><option value="ara">Ara</option><option value="rex">Rex</option><option value="sal">Sal</option><option value="leo">Leo</option><option value="iris">Iris</option><option value="luna">Luna</option><option value="orion">Orion</option><option value="helios">Helios</option></select>
-    <button id="vg" class="p">Generate voiceover</button>
-  </div>
-  <label><input type="checkbox" id="von" checked> Play voiceover with the preview</label>
-  <label><input type="checkbox" id="sfx" checked> Sound effects (preview and download)</label>
-</div>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
-// Same Firebase project as Haba Code. The session is per origin: host this page next to Haba Code to share its sign-in.
-const app=initializeApp({apiKey:"AIzaSyBQSPwpVbGrdCuOoyitAeWQHIeipj2MgIY",authDomain:"newstart-64c43.firebaseapp.com",databaseURL:"https://newstart-64c43-default-rtdb.firebaseio.com",projectId:"newstart-64c43",storageBucket:"newstart-64c43.firebasestorage.app",messagingSenderId:"941619830061",appId:"1:941619830061:web:de9e0f791eb8f6eacf87a4"});
-const auth=getAuth(app),fns=getFunctions(app),speak=httpsCallable(fns,"habaVoice",{timeout:60000});
-const H=window.HABA={user:null,ready:true,speak,signIn:()=>signInWithPopup(auth,new GoogleAuthProvider())};
-onAuthStateChanged(auth,u=>{H.user=u;window.vAuthUi&&window.vAuthUi()});
-window.vAuthUi&&window.vAuthUi();
-</script>
 <script>
-const INK="#0b0f14",W=1080,H=1350,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
-const SANS='"Inter",system-ui,sans-serif',MONO='"JetBrains Mono",Menlo,monospace';
+const W=1080,H=1350,K=2/3,cv=document.getElementById("cv"),c=cv.getContext("2d");
+const MICH='"Michroma","Inter",sans-serif';
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const oe=t=>{t=clamp(t);return t>=1?1:1-Math.pow(2,-10*t)};
 const io=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
 const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const rv=(t,a,b)=>oe(seg(t,a,b)),ob=t=>{t=clamp(t);return 1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2)};
+const AMB="#ffb020";
 const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
-function F(w,s,fam=SANS){c.font=`${w} ${s}px ${fam}`;c.letterSpacing=(-s*.02)+"px"}
-function txt(s,x,y,size,col,w=500,al="center",fam=SANS){F(w,size,fam);c.textAlign=al;c.textBaseline="middle";c.fillStyle=col;c.fillText(s,x,y)}
-let NT=0; // absolute time, drives the orb's spin
-
-// ---------- minimalist line-art style (after the reference): black, white strokes, soft glow, tiny accents ----------
-const AMB="#ffb020",PINK="#ff4d6d",rv=(t,a,b)=>oe(seg(t,a,b)),ob=t=>{t=clamp(t);return 1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2)};
 const ink=(w=6,col="#fff",g=16)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.shadowColor=col==="#fff"?"rgba(255,255,255,.6)":col;c.shadowBlur=g;c.setLineDash([])};
 const off=()=>{c.shadowBlur=0;c.setLineDash([])};
 const dr=(L,k)=>{c.setLineDash([L,L*4]);c.lineDashOffset=L*(1-clamp(k))}; // draw-on: L must be >= path length
 const ring=(x,y,r,k,w=6,col)=>{if(k<=0)return;ink(w,col);dr(r*6.4,k);c.beginPath();c.arc(x,y,r,-Math.PI/2,Math.PI*1.5);c.stroke();off()};
-const ln=(x1,y1,x2,y2,k,w=6,col)=>{if(k<=0)return;ink(w,col);dr(Math.hypot(x2-x1,y2-y1)+2,k);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();off()};
-const box=(x,y,w,h,r,k,lw=6,col)=>{if(k<=0)return;ink(lw,col);dr((w+h)*2+40,k);rr(x,y,w,h,r);c.stroke();off()};
-const dome=(x,y,r,k,w=6)=>{if(k<=0)return;ink(w);dr(r*5.7,k);c.beginPath();c.arc(x,y,r,Math.PI,0);c.closePath();c.stroke();off()};
-const star=(x,y,r,k,w=5,col)=>{if(k<=0)return;ink(w,col);dr(r*13,k);c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=-Math.PI/2+i*Math.PI/5;c.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}c.closePath();c.stroke();off()};
-const heart=(x,y,s,k,col)=>{if(k<=0)return;ink(6,col);dr(s*8,k);c.beginPath();c.moveTo(x,y+s*.9);c.bezierCurveTo(x-s*1.5,y-s*.1,x-s*.7,y-s*1.1,x,y-s*.4);c.bezierCurveTo(x+s*.7,y-s*1.1,x+s*1.5,y-s*.1,x,y+s*.9);c.stroke();off()};
-const tx=(s,x,y,sz,a=1,w=300,al="center",fam)=>{if(a<=0)return;c.save();c.shadowBlur=0;c.globalAlpha*=a;txt(s,x,y,sz,"#fff",w,al,fam);c.restore()};
-function man(x,y,k,sm=0){c.save();c.translate(x,y);ring(0,-205,62,seg(k,0,.55));dome(0,0,125,seg(k,.25,1));
-  if(sm>0){ink(5);dr(120,sm);c.beginPath();c.arc(0,-198,26,.2,Math.PI-.2);c.stroke();off();c.fillStyle="#fff";[-22,22].forEach(dx=>{c.beginPath();c.arc(dx,-222,5*oe(sm),0,7);c.fill()})}c.restore()}
 function spot(x,y,tx2,ty2,a,wd=560){if(a<=0)return;const ang=Math.atan2(ty2-y,tx2-x),len=Math.hypot(tx2-x,ty2-y)*1.5;c.save();c.globalAlpha=a;c.translate(x,y);c.rotate(ang);
   const g=c.createLinearGradient(0,0,len,0);g.addColorStop(0,"rgba(255,255,255,.5)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(len,-wd/2);c.lineTo(len,wd/2);c.closePath();c.fill();c.restore()}
 function halo(x,y,r,a){if(a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${.2*a})`);g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(-2000,-2000,5000,6000)}
-const BK=()=>{c.fillStyle="#000";c.fillRect(0,0,W,H)};
-function cam(t,D,f){const z=1+.06*(1-io(seg(t,0,D)));c.save();c.translate(W/2,H/2);c.scale(z*.85,z*.85);c.translate(-540,-1035);f();c.restore()}
-function xf(t,D,first,last){const a=Math.max(first?0:1-seg(t,0,.2),last?0:seg(t,D-.2,D));if(a>0){c.save();c.globalAlpha=a;c.fillStyle="#000";c.fillRect(0,0,W,H);c.restore()}}
-const cap=(s,y,t,a,sz=58)=>{const k=rv(t,a,a+.5);tx(s,540,y+(1-k)*20,sz,k)};
 
-// ---------- how to use Haba: 5 steps + end card ----------
-const dots=(n,t)=>{for(let i=0;i<5;i++){c.save();c.globalAlpha=rv(t,.1+i*.05,.5+i*.05);c.fillStyle=i===n?AMB:"rgba(255,255,255,.28)";c.beginPath();c.arc(540+(i-2)*44,340,i===n?9:6,0,7);c.fill();c.restore()}};
-const tick=(x,y,k,col)=>{ln(x-16,y,x-5,y+12,seg(k,0,.5),5,col);ln(x-5,y+12,x+16,y-12,seg(k,.5,1),5,col)};
-const mini=(x,y,s,k)=>{c.save();c.translate(x,y);c.scale(s,s);man(0,0,k);c.restore()};
-const coin=(x,y,r,k)=>{if(k<=0)return;c.save();c.globalAlpha=Math.min(1,k*2);c.fillStyle="#000";c.beginPath();c.arc(x,y,r,0,7);c.fill();c.restore();ring(x,y,r,k,6,AMB);ring(x,y,r*.66,seg(k,.3,1),4,AMB);tx("H",x,y+3,r*.9,seg(k,.5,1),300)};
-
-// 1. sign up with your number (2.8s)
-function s1(t){BK();cam(t,2.8,()=>{
-  halo(540,900,950,rv(t,0,.6));spot(1000,60,540,900,rv(t,0,.6)*.85);dots(0,t);
-  box(370,480,340,680,52,seg(t,.1,.8));ln(500,525,580,525,seg(t,.6,.9),6);
-  ring(540,670,48,seg(t,.5,1));dome(540,790,72,seg(t,.6,1.1),5);
-  box(410,830,260,70,35,seg(t,.8,1.2),4);tx("+27 82 000 0000",540,865,24,seg(t,1.2,1.5)*.7,400,"center",MONO);
-  box(410,940,260,92,46,seg(t,.9,1.3),5);const fk=seg(t,1.95,2.15);
-  tx("Sign up",540,987,38,seg(t,1.3,1.6)*(1-fk));
-  if(fk>0){c.save();c.globalAlpha=fk;c.fillStyle="#fff";c.shadowColor="rgba(255,255,255,.7)";c.shadowBlur=30;rr(410,940,260,92,46);c.fill();c.shadowBlur=0;txt("Welcome!",540,987,36,"#000",500);c.restore()}
-  const m=io(seg(t,1.4,1.9));if(t>1.4&&t<2.2)ring(lerp(760,560,m),lerp(1250,985,m),36,1,5);
-  const rp=seg(t,1.9,2.5);if(rp>0&&rp<1){c.save();c.globalAlpha=1-rp;ring(560,985,36+110*rp,1,4);c.restore()}
-  ring(540,1100,30,seg(t,2.1,2.5),5,AMB);ln(527,1100,537,1111,seg(t,2.45,2.6),5,AMB);ln(537,1111,556,1088,seg(t,2.55,2.75),5,AMB);
-  cap("1 · Create your account.",1480,t,.4,54)});xf(t,2.8,true,false)}
-
-// 2. chat and send a voice note (3.0s)
-function s2(t){BK();cam(t,3,()=>{
-  halo(540,900,950,rv(t,0,.6));spot(80,60,540,900,rv(t,0,.6)*.85);dots(1,t);
-  const a=seg(t,.1,.8);ring(190,600,34,a,5);box(250,540,460,130,40,a);ln(290,590,560,590,seg(t,.5,1),6);ln(290,630,470,630,seg(t,.7,1.1),5);
-  const b=seg(t,1,1.7);box(370,740,520,130,40,b);
-  if(t>1.4){ink(5);dr(200,seg(t,1.4,1.8));c.beginPath();c.moveTo(420,785);c.lineTo(420,825);c.lineTo(455,805);c.closePath();c.stroke();off()}
-  [14,26,40,22,48,30,18,42,34,20,38,26,16,24].forEach((h,i)=>ln(500+i*26,805-h,500+i*26,805+h,seg(t,1.4+i*.03,1.8+i*.03),5));
-  tick(846,900,seg(t,2,2.5),AMB);tick(866,900,seg(t,2.2,2.7),AMB);
-  box(150,1000,780,100,50,seg(t,.3,1),5);ln(200,1050,420,1050,seg(t,.8,1.2),4);ring(880,1050,30,seg(t,1,1.4),5,AMB);ln(880,1040,880,1060,seg(t,1.3,1.5),5,AMB);
-  const hk=seg(t,2.2,2.9);if(hk>0)heart(730,540-50*hk,22,seg(hk,0,.6),PINK);
-  cap("2 · Chat and send voice notes.",1480,t,.3,52)});xf(t,3)}
-
-// 3. join a community (3.0s)
-function s3(t){BK();cam(t,3,()=>{
-  halo(540,820,900,rv(t,0,.6));spot(1000,60,540,820,rv(t,0,.6)*.85);dots(2,t);
-  ring(540,800,120,seg(t,.1,.9),6);tx("#",540,805,150,rv(t,.5,1),200);
-  [[540,570],[230,830],[850,830],[330,1110],[750,1110]].forEach(([x,y],i)=>{
-    const dx=x-540,dy=y-60-800,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
-    ln(540+ux*145,800+uy*145,x-ux*85,y-60-uy*85,seg(t,.6+i*.1,1.1+i*.1),4);mini(x,y,.55,seg(t,.5+i*.15,1.2+i*.15))});
-  const bk=seg(t,1.4,1.8),fk=seg(t,2.4,2.6);box(420,1210,240,84,42,bk,5);tx("Join",540,1252,36,seg(t,1.7,2)*(1-fk));
-  if(fk>0){c.save();c.globalAlpha=fk;c.fillStyle="#fff";c.shadowColor="rgba(255,255,255,.7)";c.shadowBlur=30;rr(420,1210,240,84,42);c.fill();c.shadowBlur=0;txt("Joined",540,1252,34,"#000",500);c.restore()}
-  const m=io(seg(t,1.9,2.4));if(t>1.9&&t<2.6)ring(lerp(760,560,m),lerp(1400,1250,m),34,1,5);
-  if(t>2.5){c.fillStyle=AMB;c.shadowColor=AMB;c.shadowBlur=20;c.beginPath();c.arc(640,700,12*ob(seg(t,2.5,2.8)),0,7);c.fill();c.shadowBlur=0}
-  cap("3 · Join communities.",1480,t,.4,54)});xf(t,3)}
-
-// 4. post something or go live (3.2s)
-function s4(t){BK();cam(t,3.2,()=>{
-  halo(540,880,950,rv(t,0,.6));spot(80,60,540,880,rv(t,0,.6)*.85);dots(3,t);
-  ring(540,1210,52,seg(t,.1,.7),6,AMB);ln(515,1210,565,1210,seg(t,.5,.8),6,AMB);ln(540,1185,540,1235,seg(t,.6,.9),6,AMB);
-  box(110,520,380,540,40,seg(t,.9,1.6));box(140,550,320,230,24,seg(t,1.2,1.8),4);ring(220,620,24,seg(t,1.5,1.9),4,AMB);
-  if(t>1.6){ink(4);dr(500,seg(t,1.6,2.1));c.beginPath();c.moveTo(150,770);c.lineTo(250,690);c.lineTo(320,740);c.lineTo(380,670);c.lineTo(450,770);c.stroke();off()}
-  ln(150,830,400,830,seg(t,1.7,2.1),5);ln(150,880,340,880,seg(t,1.85,2.2),4);heart(185,975,24,seg(t,2.3,2.8),PINK);tx("Post",300,1110,38,seg(t,2,2.4)*.7);
-  box(590,520,380,540,40,seg(t,1.2,1.9));ring(780,730,90,seg(t,1.6,2.2),6);ring(780,730,38,seg(t,1.9,2.4),5);
-  box(640,560,140,50,25,seg(t,2,2.4),4,PINK);
-  if(t>2.3){const p=rv(t,2.3,2.6);c.save();c.fillStyle=PINK;c.shadowColor=PINK;c.shadowBlur=14;c.beginPath();c.arc(668,585,7*(1+.3*Math.sin(t*10)),0,7);c.fill();c.restore();tx("LIVE",722,586,24,p,600)}
-  tx("1.2k watching",780,900,28,seg(t,2.5,2.9)*.7,400,"center",MONO);
-  const hk=seg(t,2.6,3.2);if(hk>0)heart(915,1000-70*hk,22,seg(hk,0,.6),PINK);
-  tx("Go Live",780,1110,38,seg(t,2.2,2.6)*.7);
-  cap("4 · Post it or go live.",1480,t,.4,54)});xf(t,3.2)}
-
-// 5. get verified and top up coins (3.0s)
-function s5(t){BK();cam(t,3,()=>{
-  halo(540,850,950,rv(t,0,.6));spot(1000,60,540,850,rv(t,0,.6)*.85);dots(4,t);
-  mini(290,950,.7,seg(t,.1,1));
-  const sk=seg(t,1,1.6),r=56*ob(sk);if(sk>0){c.save();c.globalAlpha=.18*sk;c.fillStyle=AMB;c.beginPath();c.arc(400,790,r,0,7);c.fill();c.restore();star(400,790,r,1,5,AMB)}
-  ln(380,792,394,806,seg(t,1.5,1.8),5,AMB);ln(394,806,422,772,seg(t,1.7,2),5,AMB);
-  tx("Verified",290,1030,38,seg(t,1.4,1.9)*.7);
-  [[640,1020],[760,940],[880,860]].forEach(([x,y],i)=>{const k=seg(t,.5+i*.25,1.3+i*.25);coin(x,y-(1-oe(k))*160,70,k)});
-  tx("Coins",760,1110,38,seg(t,1.9,2.4)*.7);
-  cap("5 · Get verified. Top up coins.",1480,t,.4,52)});xf(t,3)}
-
-// ---------- 5. end card: the Haba mark drawn in line, wordmark, Google Play (3.6s) ----------
+// ---------- the Haba mark (same paths as the app icon) ----------
 const LSTEM=new Path2D("M54 55a13 13 0 0 1 26 0V200H54Z"),LARCH=new Path2D("M67 114C67 88 88 78 108 78C132 78 142 94 142 116L142 200");
-function sF(t){BK();cam(t,3.6,()=>{
-  halo(540,640,900,rv(t,0,.6));spot(80,40,540,700,rv(t,0,.5)*.7);
-  c.save();c.translate(390,490);c.scale(1.5,1.5);const k=seg(t,0,1);ink(4,"#fff",12);dr(900,k);rr(0,0,200,200,46);c.stroke();
-  ink(4,"#fff",12);dr(520,seg(t,.3,1.1));c.stroke(LSTEM);ink(4,"#fff",12);dr(420,seg(t,.5,1.3));c.stroke(LARCH);off();
-  if(t>1.1){c.fillStyle=AMB;c.shadowColor=AMB;c.shadowBlur=20;c.beginPath();c.arc(148,46,13*ob(seg(t,1.1,1.5)),0,7);c.fill()}c.restore();
-  F(300,84);const wm="Haba.",ws=[...wm].map(ch=>c.measureText(ch).width),tw=ws.reduce((a,b)=>a+b,0);let px=540-tw/2;
-  [...wm].forEach((ch,i)=>{const lp=oe(seg(t,.9+i*.05,1.3+i*.05));if(ch!==" "&&lp>0){c.save();c.globalAlpha=lp;c.filter=lp<1?`blur(${(1-lp)*14}px)`:"none";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff";c.fillText(ch,px+ws[i]/2,930+(1-lp)*22);c.restore()}px+=ws[i]});c.filter="none";
-  const a=rv(t,1.7,2.2);tx("Chat. Join. Go live.",540,1060+(1-a)*18,50,a);tx("Your people, all in one app.",540,1130+(1-a)*18,34,a*.55);
-  const pk=seg(t,2.2,2.9);box(250,1290,580,124,30,pk,4);
-  if(pk>0){ink(4);dr(260,pk);c.beginPath();[[0,0],[0,74],[56,37]].forEach(([x,y],i)=>c[i?"lineTo":"moveTo"](305+x,1315+y));c.closePath();c.stroke();off()}
-  const pt=seg(t,2.7,3.1);tx("GET IT ON",400,1332,22,pt,500,"left");tx("Google Play",400,1376,46,pt,500,"left");
-  tx("habaapp.co.za · Free to download",540,1560,24,rv(t,3,3.4)*.5,400,"center",MONO)});xf(t,3.6,false,true)}
+const T=6.0;
+function logo(t){
+  c.fillStyle="#000";c.fillRect(0,0,W,H);
+  const z=1+.05*(1-io(seg(t,0,T)));
+  c.save();c.translate(W/2,H/2);c.scale(z*.85,z*.85);c.translate(-540,-1035);
+  halo(540,960,950,rv(t,0,1));spot(1000,60,540,900,rv(t,0,.8)*.8);
+  // tile
+  const inv=io(seg(t,3.3,3.7)),v=Math.round(255*(1-inv)),gc=`rgb(${v},${v},${v})`,bump=1+.05*Math.sin(Math.PI*seg(t,3.3,3.9));
+  c.save();c.translate(540,960);c.scale(2.9*bump,2.9*bump);c.translate(-100,-100);
+  if(inv>0){c.save();c.globalAlpha=inv;c.fillStyle="#fff";c.shadowColor="rgba(255,255,255,.6)";c.shadowBlur=40;rr(0,0,200,200,45);c.fill();c.restore()}
+  const ok=seg(t,.2,1.3);if(ok>0){ink(2.6,"#fff",14);dr(900,ok);rr(0,0,200,200,45);c.stroke();off()}
+  c.save();rr(0,0,200,200,45);c.clip();
+  const sk=seg(t,1,1.6);if(sk>0){ink(2.6,"#fff",10);dr(520,sk);c.stroke(LSTEM);off();c.globalAlpha=io(seg(t,1.5,1.9));c.fillStyle=gc;c.fill(LSTEM);c.globalAlpha=1}
+  const ak=seg(t,1.4,2.3);if(ak>.02){ink(26,gc,0);dr(420,io(ak));c.stroke(LARCH);off()}
+  c.restore();
+  // amber dot, ripple and rays
+  const fk=seg(t,1.9,2.35);if(fk>0){ // the dot falls from the top into the logo, squashes on impact, then bounces and settles
+    let y=46,sx=1,sy=1;
+    if(t<2.35){y=lerp(-190,46,fk*fk);sy=1+.5*fk;sx=1-.2*fk;const L=110*fk,g=c.createLinearGradient(148,y-L,148,y);g.addColorStop(0,"rgba(255,176,32,0)");g.addColorStop(1,"rgba(255,176,32,.55)");c.save();c.strokeStyle=g;c.lineWidth=9;c.lineCap="round";c.beginPath();c.moveTo(148,y-L);c.lineTo(148,y);c.stroke();c.restore()}
+    else{const bk=seg(t,2.35,2.8),sq=Math.sin(Math.PI*seg(t,2.35,2.5));y=46-Math.sin(Math.PI*bk)*18*(1-bk);sy=1-.3*sq;sx=1+.3*sq}
+    c.save();c.translate(148,y);c.scale(sx,sy);c.fillStyle=AMB;c.shadowColor=AMB;c.shadowBlur=24;c.beginPath();c.arc(0,0,13,0,7);c.fill();c.restore();
+    const rp=seg(t,2.35,2.95);if(rp>0&&rp<1){c.save();c.globalAlpha=1-rp;ring(148,46,13+60*rp,1,3,AMB);c.restore()}
+    const rk=seg(t,2.35,2.95);if(rk>0&&rk<1){c.save();c.globalAlpha=1-rk;ink(3,AMB,0);for(let i=0;i<8;i++){const a=i*Math.PI/4+.3,r1=24+34*oe(rk);c.beginPath();c.moveTo(148+Math.cos(a)*r1,46+Math.sin(a)*r1);c.lineTo(148+Math.cos(a)*(r1+12),46+Math.sin(a)*(r1+12));c.stroke()}c.restore();off()}}
+  // sheen sweep across the tile
+  const sw=seg(t,2.7,3.3);if(sw>0&&sw<1){c.save();rr(0,0,200,200,45);c.clip();c.translate(lerp(-120,320,sw),100);c.rotate(.5);
+    const g=c.createLinearGradient(-30,0,30,0);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.5,"rgba(255,255,255,.4)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(-30,-300,60,600);c.restore()}
+  c.restore();
+  // wordmark in the brand font
+  c.font=`400 112px ${MICH}`;c.letterSpacing="2px";const wm="Haba.",ws=[...wm].map(ch=>c.measureText(ch).width),tw=ws.reduce((a,b)=>a+b,0);let px=540-tw/2;
+  [...wm].forEach((ch,i)=>{const lp=oe(seg(t,3.6+i*.07,4.1+i*.07));if(lp>0){c.save();c.globalAlpha=lp;c.filter=lp<1?`blur(${(1-lp)*14}px)`:"none";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff";c.fillText(ch,px+ws[i]/2,1390+(1-lp)*24);c.restore()}px+=ws[i]});
+  c.filter="none";c.letterSpacing="0px";
+  c.restore();
+}
+function frame(t){c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;logo(t);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.filter="none";c.letterSpacing="0px"}
 
-const SC=[[s1,2.8,1],[s2,3.0,1],[s3,3.0,1],[s4,3.2,1],[s5,3.0,1],[sF,3.6,1]]; // 18.6s total; [scene, seconds, speed-up]
-let T=0;const ST=SC.map(([f,d,k])=>{const s=T;T+=d;return[s,T,f,k||1]});
-function frame(t){NT=t;c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.fillStyle="#000";c.fillRect(0,0,W,H);
-  for(const[a,b,f,k]of ST)if(t>=a&&t<=b){const l=t-a;f(l*k);c.setTransform(K,0,0,K,0,0);c.globalAlpha=1;c.filter="none";break}
-  c.letterSpacing="0px"}
-
-// ---------- controls ----------
+// ---------- sound effects (synthesized with Web Audio; same engine drives live preview and the video export) ----------
 const $=id=>document.getElementById(id),say=s=>$("msg").textContent=s||"";
-let t0=performance.now(),busy=false;
-const save=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()};
-async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.0/+esm");const FPS=30,dur=T;let err=null,ab=null;
-  const acfg={codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000};
-  if(hasAud()&&window.AudioEncoder){try{if(await aacOK()){say("Mixing audio…");ab=await mixVO()}}catch(x){ab=null}}
-  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:cv.width,height:cv.height,frameRate:FPS},audio:ab?{codec:"aac",numberOfChannels:2,sampleRate:48000}:undefined,fastStart:"in-memory"});
-  const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.64001f",width:cv.width,height:cv.height,bitrate:6e6,framerate:FPS});
-  const N=Math.round(dur*FPS);
-  for(let i=0;i<N;i++){frame(Math.min(i/FPS,T-.001));const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(f,{keyFrame:i%FPS===0});f.close();while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));if(i%12===0){say(`Rendering… ${Math.round(i/N*100)}%`);await new Promise(r=>setTimeout(r))}}
-  await ve.flush();ve.close();
-  if(ab){const ae=new AudioEncoder({output:(ch,m)=>mux.addAudioChunk(ch,m),error:e=>(err=e)});ae.configure(acfg);const L=ab.getChannelData(0),R=ab.getChannelData(1),n=ab.length,step=4800;
-    for(let o=0;o<n;o+=step){const k=Math.min(step,n-o),d=new Float32Array(k*2);d.set(L.subarray(o,o+k),0);d.set(R.subarray(o,o+k),k);
-      const ad=new AudioData({format:"f32-planar",sampleRate:48000,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(o*1e6/48000),data:d});ae.encode(ad);ad.close()}
-    await ae.flush();ae.close()}
-  mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-how-to-use-18s.mp4")}
-async function exportRT(){const stream=cv.captureStream(30);let ds=null;
-  if(hasAud()){const ctx=vAC();ds=ctx.createMediaStreamDestination();ds.stream.getAudioTracks().forEach(x=>stream.addTrack(x))}
-  const mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
-  busy=false;t0=performance.now()+80;rec.start();if(ds){const ctx=vAC();VSRC=vSched(ctx,ds,0,ctx.currentTime+.08);if(sfxOn())VSRC=VSRC.concat(sSched(ctx,ds,0,ctx.currentTime+.08))}await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
-  vStopAll();const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-how-to-use-18s."+(type.includes("mp4")?"mp4":"webm"))}
-// ---------- sound effects: synthesized with Web Audio, timed to the scenes (works live and in the offline export mix) ----------
-const sfxOn=()=>$("sfx").checked,hasAud=()=>VO.length||sfxOn();
+const sfxOn=()=>$("sfx").checked;
 const NZ=(x,d)=>{const n=Math.ceil(x.sampleRate*d),b=x.createBuffer(1,n,x.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return b};
 const sOsc=(X,w,type,f0,f1,d,v,at=.004)=>{const o=X.c.createOscillator(),g=X.c.createGain();o.type=type;o.frequency.setValueAtTime(f0,w);if(f1)o.frequency.exponentialRampToValueAtTime(f1,w+d);g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(v,w+at);g.gain.exponentialRampToValueAtTime(.0001,w+d);o.connect(g);g.connect(X.d);o.start(w);o.stop(w+d+.05);X.o.push(o)};
 const sNz=(X,w,d,type,f0,f1,q,v,at=.004)=>{const s=X.c.createBufferSource(),f=X.c.createBiquadFilter(),g=X.c.createGain();s.buffer=NZ(X.c,d+.05);f.type=type;f.frequency.setValueAtTime(f0,w);if(f1)f.frequency.exponentialRampToValueAtTime(f1,w+d);f.Q.value=q;g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(v,w+at);g.gain.exponentialRampToValueAtTime(.0001,w+d);s.connect(f);f.connect(g);g.connect(X.d);s.start(w);s.stop(w+d+.05);X.o.push(s)};
@@ -219,76 +96,57 @@ const SX={
   whoosh:(X,w,a=1)=>{sNz(X,w,.55,"bandpass",350,3800,.9,.5*a,.22);sOsc(X,w,"sine",120,60,.3,.12*a,.02)},
   draw:(X,w,a=.7)=>{sNz(X,w,a,"bandpass",4200,5200,1.4,.06,.08);sNz(X,w,a,"highpass",7000,0,.5,.02,.08)},
   tap:(X,w)=>{sOsc(X,w,"sine",190,65,.1,.6,.002);sNz(X,w,.04,"bandpass",2600,0,.8,.3,.001)},
-  swish:(X,w)=>sNz(X,w,.2,"bandpass",700,2600,1,.18,.08),
   pop:(X,w,f=520)=>{sOsc(X,w,"sine",f,f*2,.11,.4,.002);sNz(X,w,.02,"highpass",3000,0,.5,.12,.001)},
-  msg:(X,w)=>{SX.pop(X,w,620);SX.pop(X,w+.11,820)},
   chime:(X,w,f=1046,v=.22)=>{sOsc(X,w,"sine",f,0,1,v,.004);sOsc(X,w,"sine",f*2.01,0,.6,v*.35,.004);sOsc(X,w,"sine",f*3.02,0,.3,v*.15,.004)},
-  success:(X,w)=>[784,988,1319].forEach((f,i)=>SX.chime(X,w+i*.09,f,.2)),
   tik:(X,w)=>{sOsc(X,w,"triangle",1900,1200,.035,.18,.001);sNz(X,w,.02,"highpass",3500,0,.5,.15,.001)},
   spark:(X,w)=>{sOsc(X,w,"sine",1800,2600,.12,.14,.003);sOsc(X,w+.06,"sine",2400,3200,.16,.1,.003)},
-  shutter:(X,w)=>{sNz(X,w,.04,"bandpass",2200,0,.7,.5,.001);sNz(X,w+.08,.06,"bandpass",1600,0,.7,.4,.001);sOsc(X,w,"square",130,70,.04,.12,.001)},
-  live:(X,w)=>{sOsc(X,w,"sine",660,0,.13,.22,.004);sOsc(X,w+.13,"sine",990,0,.25,.24,.004)},
-  coin:(X,w,f=2400)=>{sOsc(X,w,"sine",f,0,.55,.2,.002);sOsc(X,w,"sine",f*1.51,0,.35,.1,.002);sOsc(X,w,"sine",f*2.76,0,.2,.05,.002);sNz(X,w,.025,"highpass",5000,0,.5,.2,.001);sOsc(X,w,"sine",220,120,.06,.2,.002)},
   shine:(X,w)=>{sNz(X,w,.7,"bandpass",2000,9000,2,.12,.3);sOsc(X,w+.3,"sine",2093,0,.6,.08,.05)},
-  bell:(X,w)=>[523,659,784,1046].forEach((f,i)=>SX.chime(X,w+i*.04,f,.16))
+  bell:(X,w)=>[523,659,784,1046].forEach((f,i)=>SX.chime(X,w+i*.04,f,.16)),
+  fall:(X,w)=>{sOsc(X,w,"sine",1500,380,.45,.09,.12);sNz(X,w,.45,"bandpass",1800,500,1.2,.07,.15)},
+  boom:(X,w)=>{sOsc(X,w,"sine",90,38,.6,.7,.01);sNz(X,w,.3,"lowpass",400,0,.7,.25,.01)}
 };
-// [absolute second, effect, argument]
-const EV=[
-  [0,"whoosh",.7],[.1,"draw",.7],[.55,"draw",.5],[1.45,"swish"],[1.92,"tap"],[1.97,"pop",700],[2.45,"success"],
-  [2.7,"whoosh",.8],[3.55,"msg"],[3.8,"swish"],[4.2,"pop",900],[4.8,"tik"],[5,"tik"],[5,"spark"],
-  [5.7,"whoosh",.8],[5.95,"draw",.8],[6.2,"pop",500],[6.7,"pop",440],[6.85,"pop",494],[7,"pop",554],[7.15,"pop",622],[7.3,"pop",698],[8.2,"tap"],[8.28,"success"],[8.4,"spark"],
-  [8.7,"whoosh",.8],[9.4,"pop",520],[9.7,"swish"],[9.7,"draw",.8],[10,"swish"],[10.5,"shutter"],[11.1,"spark"],[11.25,"live"],[11.5,"spark"],
-  [11.9,"whoosh",.8],[12.1,"draw",.8],[12.9,"coin",2200],[13,"shine"],[13.15,"coin",2600],[13.4,"coin",3000],[13.55,"chime",1568,.2],
-  [14.9,"whoosh",.9],[15,"draw",1.2],[16.2,"pop",650],[16,"tik"],[16.06,"tik"],[16.12,"tik"],[16.18,"tik"],[16.24,"tik"],[16.7,"swish"],[17.2,"draw",.6],[17.5,"pop",600],[17.6,"bell"]
-];
-const sSched=(ctx,dest,offset,base)=>{const g=ctx.createGain();g.gain.value=VO.length?.5:.75;g.connect(dest);const X={c:ctx,d:g,o:[]};EV.forEach(([t,n,a,b])=>{if(t-offset>=0)SX[n](X,base+t-offset,a,b)});return X.o};
-
-// ---------- AI voiceover (xAI text-to-speech): generate, preview in sync, mix into the export ----------
-$("vs").value=`0.3 | Meet Haba. Sign up with just your number, chat with friends, send voice notes,
-join the communities you love, share a post or go live, get verified,
-and top up your coins.`;
-let AC=null,VG=null,VO=[],VSRC=[],lastCyc=0;
-const vAC=()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();VG=AC.createGain();VG.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC};
-const vLines=()=>{const o=[];$("vs").value.split("\n").forEach(l=>{l=l.trim();const m=l.match(/^(\d+(?:\.\d+)?)\s*\|\s*(.+)$/);if(m)o.push({t:parseFloat(m[1]),text:m[2]});else if(l&&o.length)o[o.length-1].text+=" "+l});return o.sort((a,b)=>a.t-b.t)}; // each "time | text" block (plus its continuation lines) is ONE continuous take
-const vStopAll=()=>{VSRC.forEach(x=>{try{x.stop()}catch(e){}});VSRC=[]};
-const vEnd=i=>(VO[i+1]?VO[i+1].t:VO[i].t<T-3.6?T-3.6:T-.9)-.05; // the last take stops before the end card unless it starts there
+// [second, effect, argument]
+const EV=[[0,"whoosh",.8],[.2,"draw",1],[1,"draw",.7],[1.4,"draw",.9],[1.9,"fall"],[2.35,"pop",620],[2.38,"spark"],[2.7,"shine"],[3.3,"boom"],[3.3,"tap"],[3.4,"bell"],
+  [3.6,"tik"],[3.67,"tik"],[3.74,"tik"],[3.81,"tik"],[3.88,"tik"],[4.4,"chime",1318,.15]];
+const sSched=(ctx,dest,offset,base)=>{const g=ctx.createGain();g.gain.value=.8;g.connect(dest);const X={c:ctx,d:g,o:[]};EV.forEach(([t,n,a,b])=>{if(t-offset>=0)SX[n](X,base+t-offset,a,b)});return X.o};
+let AC=null,SRC=[],t0=performance.now(),busy=false,lastCyc=0;
+const vAC=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC};
+const stopAll=()=>{SRC.forEach(x=>{try{x.stop()}catch(e){}});SRC=[]};
+function play(offset){stopAll();if(offset>=T||!sfxOn())return;const ctx=vAC();if(ctx.state!=="running")return;SRC=sSched(ctx,ctx.destination,offset,ctx.currentTime+.05)}
 const aacOK=async()=>{try{return !!window.AudioEncoder&&(await AudioEncoder.isConfigSupported({codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000})).supported}catch(e){return false}};
-const vRate=i=>clamp(VO[i].buf.duration/Math.max(.3,vEnd(i)-VO[i].t),.92,1.28); // speed a line up a little so it never runs into the next one
-function vSched(ctx,dest,offset,base){const out=[];VO.forEach((v,i)=>{const r=vRate(i),st=v.t-offset;if(st+v.buf.duration/r<=0)return;
-  const x=ctx.createBufferSource();x.buffer=v.buf;x.playbackRate.value=r;x.connect(dest);if(st>=0)x.start(base+st);else x.start(base,-st*r);out.push(x)});return out}
-function scheduleVO(offset){vStopAll();if(offset>=T)return;const ctx=vAC();if(ctx.state!=="running")return;if(VO.length&&$("von").checked)VSRC=vSched(ctx,VG,offset,ctx.currentTime+.05);if(sfxOn())VSRC=VSRC.concat(sSched(ctx,VG,offset,ctx.currentTime+.05))}
-async function mixVO(){const off=new OfflineAudioContext(2,Math.ceil(T*48000),48000);vSched(off,off.destination,0,0);if(sfxOn())sSched(off,off.destination,0,0);return off.startRendering()}
-$("von").onchange=()=>{const cyc=((performance.now()-t0)/1000)%(T+.8);scheduleVO(cyc)};$("sfx").onchange=$("von").onchange;
-window.vAuthUi=()=>{const u=window.HABA&&window.HABA.user;$("vu").textContent=u?("Signed in as "+(u.email||u.displayName||"Haba user")):"Not signed in. Generating will ask you to sign in with Google.";};
-if(window.HABA)window.vAuthUi();
-const b64buf=b=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
-const vErr=x=>{const c=String(x&&x.code||""),m=String(x&&x.message||x);
-  if(c.includes("not-found")||c.includes("unimplemented"))return "the habaVoice function isn't deployed yet. Deploy functions/habaVoice.js first.";
-  if(c.includes("unauthenticated"))return "please sign in first.";
-  if(c.includes("unavailable")||c.includes("internal"))return "the voice service returned an error. Try again in a moment.";
-  if(/popup|auth\//i.test(c+m))return "Google sign-in didn't complete. Host this page on a domain that's authorized in Firebase Auth (the same one as Haba Code).";
-  return m};
-$("vg").onclick=async e=>{const ls=vLines(),b=e.target,H=window.HABA;
-  if(!H){say("Firebase didn't load. Check your connection and reload.");return}
-  if(!ls.length){say("Add a script, like: 0.3 | Meet Haba. Sign up, chat, join, go live.");return}
-  b.disabled=true;b.textContent="Generating…";VO=[];vStopAll();const ctx=vAC();
-  try{if(!H.user){say("Signing in…");await H.signIn()}
-    for(let i=0;i<ls.length;i++){say(`Generating voiceover ${i+1} of ${ls.length}…`);
-      const r=await H.speak({text:ls[i].text,voice:$("vv").value,language:"en"}),d=r.data||{};if(!d.audio)throw new Error("The voice service sent no audio.");
-      VO.push({t:ls[i].t,text:ls[i].text,buf:await ctx.decodeAudioData(b64buf(d.audio))})}
-    const tight=VO.filter((v,i)=>v.buf.duration/1.3>vEnd(i)-v.t).length;
-    say(tight?`Voiceover ready, but ${tight} take${tight>1?"s are":" is"} too long for its time slot. Shorten the script a little or start the next take later.`:"Voiceover ready. Playing it with the preview.");
-    t0=performance.now();lastCyc=0;scheduleVO(0)}
-  catch(x){VO=[];console.error(x);say("Voiceover failed: "+vErr(x))}
-  finally{b.disabled=false;b.textContent="Generate voiceover"}};
-$("replay").onclick=()=>{t0=performance.now();lastCyc=0;scheduleVO(0)};
-$("cp").onclick=async e=>{try{await navigator.clipboard.writeText("New to Haba? Here's how to use it in 5 steps: sign up, chat and send voice notes, join communities, post or go live, and get verified. Get Haba on Google Play · habaapp.co.za #Haba");e.target.textContent="Copied ✓"}catch(x){e.target.textContent="Copy failed"}setTimeout(()=>(e.target.textContent="Copy caption"),1500)};
-$("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";vStopAll();
-  try{if(window.VideoEncoder&&(!hasAud()||await aacOK())){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say(VO.length?"Video saved with voiceover.":"Video saved (no voiceover yet).")}
-  catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now();lastCyc=0;scheduleVO(0)}};
-let last=0;function loop(n){requestAnimationFrame(loop);if(document.hidden||busy||n-last<33)return;last=n;const el=Math.max(0,(performance.now()-t0)/1000),cyc=el%(T+.8);if(cyc<lastCyc-.3)scheduleVO(cyc);lastCyc=cyc;frame(Math.min(cyc,T-.001))}
-addEventListener("pointerdown",()=>{vAC().resume().then(()=>{lastCyc=0;scheduleVO(((performance.now()-t0)/1000)%(T+.8))})},{once:true});
-Promise.race([Promise.all([document.fonts.load('300 84px "Inter"'),document.fonts.load('200 250px "Inter"'),document.fonts.load('500 44px "Inter"'),document.fonts.load('600 84px "Inter"'),document.fonts.load('500 34px "JetBrains Mono"')]),new Promise(r=>setTimeout(r,2000))]).finally(()=>{t0=performance.now();requestAnimationFrame(loop)});
+async function mix(){const o=new OfflineAudioContext(2,Math.ceil(T*48000),48000);sSched(o,o.destination,0,0);return o.startRendering()}
+
+// ---------- export ----------
+const save=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()};
+async function exportMP4(){const{Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.0/+esm");const FPS=30;let err=null,ab=null;
+  if(sfxOn()&&window.AudioEncoder){try{if(await aacOK()){say("Mixing sound…");ab=await mix()}}catch(x){ab=null}}
+  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:"avc",width:cv.width,height:cv.height,frameRate:FPS},audio:ab?{codec:"aac",numberOfChannels:2,sampleRate:48000}:undefined,fastStart:"in-memory"});
+  const ve=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>(err=e)});ve.configure({codec:"avc1.64001f",width:cv.width,height:cv.height,bitrate:6e6,framerate:FPS});
+  const N=Math.round(T*FPS);
+  for(let i=0;i<N;i++){frame(Math.min(i/FPS,T-.001));const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(f,{keyFrame:i%FPS===0});f.close();while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));if(i%12===0){say(`Rendering… ${Math.round(i/N*100)}%`);await new Promise(r=>setTimeout(r))}}
+  await ve.flush();ve.close();
+  if(ab){const ae=new AudioEncoder({output:(ch,m)=>mux.addAudioChunk(ch,m),error:e=>(err=e)});ae.configure({codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000});const L=ab.getChannelData(0),R=ab.getChannelData(1),n=ab.length,step=4800;
+    for(let o=0;o<n;o+=step){const k=Math.min(step,n-o),d=new Float32Array(k*2);d.set(L.subarray(o,o+k),0);d.set(R.subarray(o,o+k),k);
+      const ad=new AudioData({format:"f32-planar",sampleRate:48000,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(o*1e6/48000),data:d});ae.encode(ad);ad.close()}
+    await ae.flush();ae.close()}
+  mux.finalize();if(err)throw err;save(new Blob([mux.target.buffer],{type:"video/mp4"}),"haba-logo-motion.mp4")}
+async function exportRT(){const stream=cv.captureStream(30);let ds=null;
+  if(sfxOn()){const ctx=vAC();ds=ctx.createMediaStreamDestination();ds.stream.getAudioTracks().forEach(x=>stream.addTrack(x))}
+  const mime=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"",ch=[];
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),done=new Promise(r=>(rec.onstop=r));rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  busy=false;t0=performance.now()+80;rec.start();if(ds){const ctx=vAC();SRC=sSched(ctx,ds,0,ctx.currentTime+.08)}await new Promise(r=>setTimeout(r,(T+.4)*1000));rec.stop();await done;
+  stopAll();const type=(mime||"video/webm").split(";")[0];save(new Blob(ch,{type}),"haba-logo-motion."+(type.includes("mp4")?"mp4":"webm"))}
+
+// ---------- controls ----------
+$("sfx").onchange=()=>{play(((performance.now()-t0)/1000)%(T+.8))};
+$("replay").onclick=()=>{t0=performance.now();lastCyc=0;play(0)};
+$("dl").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Rendering…";stopAll();
+  try{if(window.VideoEncoder&&(!sfxOn()||await aacOK())){busy=true;await exportMP4()}else if(window.MediaRecorder&&cv.captureStream)await exportRT();else throw new Error("Use Chrome for best results");say("Video saved.")}
+  catch(x){say("Export failed: "+(x.message||x))}finally{busy=false;b.disabled=false;b.textContent="Download video";t0=performance.now();lastCyc=0;play(0)}};
+let last=0;function loop(n){requestAnimationFrame(loop);if(document.hidden||busy||n-last<33)return;last=n;const el=Math.max(0,(performance.now()-t0)/1000),cyc=el%(T+.8);if(cyc<lastCyc-.3)play(cyc);lastCyc=cyc;frame(Math.min(cyc,T-.001))}
+// browsers keep audio locked until the first click or tap on the page
+addEventListener("pointerdown",()=>{vAC().resume().then(()=>{lastCyc=0;play(((performance.now()-t0)/1000)%(T+.8))})},{once:true});
+Promise.race([Promise.all([document.fonts.load('400 112px "Michroma"')]),new Promise(r=>setTimeout(r,2000))]).finally(()=>{t0=performance.now();requestAnimationFrame(loop)});
 </script>
 </body>
 </html>
