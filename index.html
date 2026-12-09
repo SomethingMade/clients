@@ -246,13 +246,12 @@ const sSched=(ctx,dest,offset,base)=>{const g=ctx.createGain();g.gain.value=VO.l
 // ---------- AI voiceover (xAI text-to-speech): generate, preview in sync, mix into the export ----------
 $("vs").value=`0.3 | Meet Haba. Sign up with just your number, chat with friends, send voice notes,
 join the communities you love, share a post or go live, get verified,
-and top up your coins.
-15.3 | Haba. Chat. Join. Go live. Now on Google Play.`;
+and top up your coins.`;
 let AC=null,VG=null,VO=[],VSRC=[],lastCyc=0;
 const vAC=()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();VG=AC.createGain();VG.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC};
 const vLines=()=>{const o=[];$("vs").value.split("\n").forEach(l=>{l=l.trim();const m=l.match(/^(\d+(?:\.\d+)?)\s*\|\s*(.+)$/);if(m)o.push({t:parseFloat(m[1]),text:m[2]});else if(l&&o.length)o[o.length-1].text+=" "+l});return o.sort((a,b)=>a.t-b.t)}; // each "time | text" block (plus its continuation lines) is ONE continuous take
 const vStopAll=()=>{VSRC.forEach(x=>{try{x.stop()}catch(e){}});VSRC=[]};
-const vEnd=i=>(VO[i+1]?VO[i+1].t:T-.9)-.05;
+const vEnd=i=>(VO[i+1]?VO[i+1].t:VO[i].t<T-3.6?T-3.6:T-.9)-.05; // the last take stops before the end card unless it starts there
 const aacOK=async()=>{try{return !!window.AudioEncoder&&(await AudioEncoder.isConfigSupported({codec:"mp4a.40.2",sampleRate:48000,numberOfChannels:2,bitrate:128000})).supported}catch(e){return false}};
 const vRate=i=>clamp(VO[i].buf.duration/Math.max(.3,vEnd(i)-VO[i].t),.92,1.28); // speed a line up a little so it never runs into the next one
 function vSched(ctx,dest,offset,base){const out=[];VO.forEach((v,i)=>{const r=vRate(i),st=v.t-offset;if(st+v.buf.duration/r<=0)return;
@@ -293,4 +292,3 @@ Promise.race([Promise.all([document.fonts.load('300 84px "Inter"'),document.font
 </script>
 </body>
 </html>
-w
