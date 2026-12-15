@@ -52,24 +52,34 @@ if(lf>0)L.forEach((ws,li)=>{const w=ws.map(s=>mw(s,46)),gap=mw(' ',46),tot=w.red
 CD.forEach(([x,y,r,s,col],i)=>{let px=640+(i%4-1.5)*8,py=360-(i%4-1.5)*5,rt=(i%4-1.5)*6,sc=.7,a=i<4?cl((u-1.7-i*.12)/.15):0;if(i<4)sc=.7*eb((u-1.7-i*.12)/.35);
 const k=e((u-2.5-i*.05)/.6);if(k>0){px+=(x-px)*k;py+=(y-py)*k+Math.sin(t*1.5+i)*6*k;rt+=(r-rt)*k;sc=.7+.3*k;a=Math.max(a,cl(k*4))}card(px,py,rt,s,col,sc,a)});
 const q=e((u-2.7)/.5);if(q>0)T('Handled.',640,430+40*(1-q),150,INK,{al:'center',w:800,a:q,b:(1-q)*16,ls:-5});c.restore()}
-// ---- E: end card, infinity logo ----
+// ---- E: premium end card, refined infinity mark ----
 const E0=18;
-function lemPath(ox,oy,a){c.beginPath();for(let i=0;i<=180;i++){const[x,y]=LEM(i/180*2*PI,a);i?c.lineTo(ox+x,oy+y):c.moveTo(ox+x,oy+y)}c.closePath()}
-function sE(t){const ne=e((t-E0)/.35);if(ne<=0)return;c.globalAlpha=ne;c.fillStyle=NAVY;c.fillRect(0,0,W,H);c.globalAlpha=1;const OY=250,k=e((t-18.3)/.6),fa=e((t-19.0)/.5),off=70-22*io((t-19.0)/.7),R=78,cx1=640-off,cx2=640+off;
-const g=c.createConicGradient(t*1.5,cx1,OY);NEB.forEach((q,i)=>g.addColorStop(i/7,q));c.save();
-if(fa<1){c.globalAlpha=1-fa;c.strokeStyle=g;c.lineWidth=6;c.lineCap='round';[cx1,cx2].forEach(x=>{c.beginPath();c.arc(x,OY,R,-PI/2,-PI/2+2*PI*k);c.stroke()})}
-if(fa>0){c.globalAlpha=fa;c.shadowColor='rgba(124,92,255,.6)';c.shadowBlur=30;c.fillStyle=g;c.beginPath();c.arc(cx1,OY,R,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(cx2,OY,R,0,7);c.fill();c.shadowBlur=0;
-c.save();c.beginPath();c.arc(cx2,OY,R,0,7);c.clip();c.globalAlpha=fa*.55;c.fillStyle=g;c.beginPath();c.arc(cx1,OY,R,0,7);c.fill();c.restore()}
-const rg=cl((t-19.5)/.8);if(rg>0&&rg<1){c.globalAlpha=1-rg;c.strokeStyle=BL;c.lineWidth=3;c.beginPath();c.arc(640,OY,150+rg*140,0,7);c.stroke()}
-c.restore();
-const ta=e((t-20.1)/.4);T('Haba Agent',640,402+(1-ta)*14,44,'#fff',{al:'center',a:ta});
-const bw=560,bh=60,bx=640-bw/2,by=470,cb=e((t-20.5)/.4)*(1-cl((t-20.95)/.1));if(cb>0){const w=bw*cb,gr=c.createLinearGradient(640-w/2,0,640+w/2,0);gr.addColorStop(0,'#00e5ff');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#ff2d55');rr(640-w/2,by+21,w,18,9,gr)}
-const gt=t-20.95;if(gt>0){const kk=e(gt/.45),w=bw*kk,x=640-w/2,gl=1-cl(gt/.8);
-for(let i=0;i<3;i++){const d=(rnd(Math.floor(t*24)+i*5)-.5)*44*gl,y=by+i*bh/3;c.save();c.beginPath();c.rect(0,y,W,bh/3+.5);c.clip();rr(x+d-6,by,w,bh,30,'#00e5ff');rr(x+d+6,by,w,bh,30,'#ff2d55');rr(x+d,by,w,bh,30,'#fff');c.restore()}
-const ia=e((gt-.5)/.3);if(ia>0){c.globalAlpha=ia;rr(bx+7,by+7,bw-14,bh-14,23,NAVY);c.strokeStyle='#fff';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.arc(bx+37,by+28,8,0,7);c.moveTo(bx+43,by+34);c.lineTo(bx+49,by+40);c.stroke();
-T('Get Haba on Google Play',640,by+38,19,'#e6e8ef',{al:'center',w:500});rr(bx+bw-52,by+10,40,40,20,'#fff');const gg=c.createLinearGradient(bx+bw-40,by+20,bx+bw-24,by+40);['#00c3ff','#34a853','#ffd400','#ea4335'].forEach((q,i)=>gg.addColorStop(i/3,q));
-c.fillStyle=gg;c.beginPath();c.moveTo(bx+bw-39,by+20);c.lineTo(bx+bw-21,by+30);c.lineTo(bx+bw-39,by+40);c.closePath();c.fill();c.globalAlpha=1}}
-const tg=e((t-22.3)/.5);if(tg>0)T('Endless help. No more loop.',640,596+(1-tg)*12,26,'#8b90a0',{al:'center',a:tg,w:500})}
+function lemPath(ox,oy,a){c.beginPath();for(let i=0;i<=240;i++){const[x,y]=LEM(i/240*2*PI,a);i?c.lineTo(ox+x,oy+y):c.moveTo(ox+x,oy+y)}}
+function sE(t){
+ const ne=e((t-E0)/.45);if(ne<=0)return;
+ c.save();c.globalAlpha=ne;
+ // Deep, restrained background with a soft central halo.
+ const bg=c.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080b18');bg.addColorStop(.55,'#10152b');bg.addColorStop(1,'#080a13');c.fillStyle=bg;c.fillRect(0,0,W,H);
+ const halo=c.createRadialGradient(640,245,8,640,245,390);halo.addColorStop(0,'rgba(74,113,255,.22)');halo.addColorStop(.55,'rgba(87,72,190,.09)');halo.addColorStop(1,'rgba(8,10,19,0)');c.fillStyle=halo;c.fillRect(180,0,920,620);
+ // Fine ambient stars / points.
+ for(let i=0;i<42;i++){const x=80+rnd(i+4)*1120,y=35+rnd(i+71)*620;c.globalAlpha=ne*(.12+rnd(i+19)*.24);c.fillStyle=i%3===0?'#75d9ff':'#c8d2ff';c.beginPath();c.arc(x,y,1+rnd(i+33)*1.4,0,2*PI);c.fill()}
+ c.globalAlpha=ne;
+ const OY=238,amp=166,draw=e((t-18.25)/1.05),settle=e((t-19.1)/.55),spin=(t-18)*.18;
+ const grad=c.createLinearGradient(640-amp,OY-90,640+amp,OY+90);['#42d7ff','#5878ff','#9871ff','#ee71c5','#ff9a70'].forEach((q,i)=>grad.addColorStop(i/4,q));
+ c.save();c.shadowColor='rgba(93,130,255,.55)';c.shadowBlur=34;c.strokeStyle=grad;c.lineWidth=13;c.lineCap='round';c.lineJoin='round';lemPath(640,OY,amp);c.setLineDash([draw*1200,1400]);c.lineDashOffset=-spin*70;c.stroke();c.setLineDash([]);c.shadowBlur=0;
+ // Bright crossing point brings the mark to rest.
+ const pulse=.5+.5*Math.sin(t*2.2);c.globalAlpha=ne*settle*(.55+.35*pulse);c.fillStyle='#fff';c.beginPath();c.arc(640,OY,3.5+1.5*pulse,0,2*PI);c.fill();c.restore();
+ // Wordmark and supporting line.
+ const wa=e((t-19.45)/.55);if(wa>0){c.globalAlpha=ne*wa;T('Haba',640,390,62,'#fff',{al:'center',w:800,ls:-2});T('AGENT',640,425,14,'#8fa6ff',{al:'center',w:800,ls:5});}
+ const tag=e((t-19.8)/.5);if(tag>0)T('One assistant. Less app-juggling.',640,470,22,'#b9c2d8',{al:'center',w:500,a:tag});
+ // Compact, premium download action.
+ const ca=e((t-20.35)/.45),bx=640-205,by=515,bw=410,bh=62;if(ca>0){c.globalAlpha=ne*ca;c.save();c.shadowColor='rgba(62,115,255,.28)';c.shadowBlur=26;c.shadowOffsetY=8;rr(bx,by,bw,bh,31,'#f7f8ff');c.restore();
+ // Play-style multicolour mark.
+ const pg=c.createLinearGradient(bx+27,by+17,bx+52,by+46);pg.addColorStop(0,'#22c8f4');pg.addColorStop(.38,'#36b86b');pg.addColorStop(.7,'#ffd34e');pg.addColorStop(1,'#f05a66');c.fillStyle=pg;c.beginPath();c.moveTo(bx+27,by+16);c.lineTo(bx+52,by+31);c.lineTo(bx+27,by+46);c.closePath();c.fill();
+ T('GET HABA ON GOOGLE PLAY',640+18,by+38,17,'#101426',{al:'center',w:800,ls:.6});}
+ const foot=e((t-21.1)/.5);if(foot>0)T('habaapp.co.za',640,625,17,'#75819e',{al:'center',w:600,a:foot,ls:1.2});
+ c.restore();
+}
 const T_END=23.6;
 function frame(t){c.globalAlpha=1;bg(t);sA(t);sB(t);
 kin(t,5.6,8.4,'Juggling',['six','apps.','Finishing','nothing.'],170);kin(t,8.4,11.2,'Haba Agent',['does','it','for','you.'],150);c3(t,11.2,14.0);c4(t,14.0,18.0);sE(t)}
